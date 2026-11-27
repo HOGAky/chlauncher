@@ -237,6 +237,27 @@ pub async fn register_account(
     Ok(json!({"user": res.user, "subscription": res.subscription}))
 }
 
+/// `POST /api/account/change-password` → replaces the stored session
+/// token (server bumps token_version — every other session dies).
+#[tauri::command]
+pub async fn change_password(
+    current: String,
+    new_password: String,
+    state: State<'_, AppState>,
+) -> Result<Value, String> {
+    let res = state
+        .api
+        .change_password(&token(&state).await?, &current, &new_password)
+        .await
+        .map_err(|e| e.to_string())?;
+    if let Some(t) = res.get("token").and_then(|t| t.as_str()) {
+        let mut s = state.settings.lock().await;
+        s.data.auth_token = Some(t.to_string());
+        let _ = s.save();
+    }
+    Ok(res)
+}
+
 /// `POST /api/auth/login` → stores JWT.
 #[tauri::command]
 pub async fn login(

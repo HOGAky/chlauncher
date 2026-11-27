@@ -55,6 +55,12 @@ few days.
   regression suite.
 - Host/Origin validation on every local service (DNS-rebinding/CSWSH);
   `no-store` + `no-referrer` on overlay responses.
+- Privileged mutations are journaled in `admin_audit` — admin API
+  actions carry `actor_id`, Telegram-bot actions carry `actor_label`
+  (`tg:<id>`); inspectable via `/api/admin/audit` and the admin bot.
+- Rate limiting: auth surface has per-(ip,email) lockout + per-IP caps;
+  the Telegram bot surface (`/api/tg/*`) and payment webhooks have
+  per-route caps too.
 
 ## Known limitations
 
@@ -67,7 +73,10 @@ few days.
   or compromised upstream can forge `event_id`s. Replay protection is
   bounded (stable-id dedup + fingerprint window), not cryptographic.
 - SQLite is single-node; for HA deployments run a single writer and
-  keep `DATABASE_PATH` on reliable storage.
+  keep `DATABASE_PATH` on reliable storage. `node:sqlite` (DatabaseSync)
+  executes queries synchronously on the event loop — fine at this
+  scale; sustained heavy load calls for a worker-thread DB layer or
+  Postgres.
 
 ## Supported versions
 

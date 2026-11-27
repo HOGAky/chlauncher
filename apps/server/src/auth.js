@@ -16,6 +16,40 @@ const SCRYPT_KEYLEN = 64;
 const TOKEN_TTL = '30d';
 
 /**
+ * Password policy: at least 8 chars, at least one letter and one digit.
+ * Shared by register / change-password / tg reset so every write path
+ * enforces the same floor.
+ * @param {string} password
+ * @returns {'PASSWORD_TOO_SHORT'|'PASSWORD_TOO_SIMPLE'|null}
+ */
+export function passwordPolicyError(password) {
+  if (typeof password !== 'string' || password.length < 8) {
+    return 'PASSWORD_TOO_SHORT';
+  }
+  if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'PASSWORD_TOO_SIMPLE';
+  }
+  return null;
+}
+
+/** Generates a policy-compliant random temporary password. */
+export function generateTempPassword() {
+  // 4 letters + 4 digits + 4 mixed chars, shuffled — always satisfies
+  // the letter+digit rule and never starts predictably.
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const all = letters + digits;
+  const pick = (set, n) =>
+    Array.from(crypto.randomBytes(n)).map((b) => set[b % set.length]).join('');
+  const chars = (pick(letters, 4) + pick(digits, 4) + pick(all, 4)).split('');
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomBytes(1)[0] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+/**
  * Hashes a plaintext password with a random salt (scrypt).
  * @param {string} password
  * @returns {string} `salt:hexhash` pair, safe to store.

@@ -19,6 +19,7 @@ import {
   findUserById,
   nowIso,
   recordDeviceEvent,
+  writeAudit,
   findPlan,
   listAllPlans,
   usageForMonth,
@@ -60,9 +61,7 @@ export default async function adminRoutes(app, { db, requireAdmin }) {
 
   /** Writes one admin_audit row; called on every mutation below. */
   function audit(actorId, action, target, meta = {}) {
-    db.prepare(
-      'INSERT INTO admin_audit (actor_id, action, target, meta, created_at) VALUES (?,?,?,?,?)'
-    ).run(actorId, action, target, JSON.stringify(meta), nowIso());
+    writeAudit(db, { actorId, action, target, meta });
   }
 
   // ---------------------------------------------------------------
@@ -873,7 +872,7 @@ export default async function adminRoutes(app, { db, requireAdmin }) {
     entries: db
       .prepare(
         `SELECT a.*, u.email AS actor_email
-         FROM admin_audit a JOIN users u ON u.id = a.actor_id
+         FROM admin_audit a LEFT JOIN users u ON u.id = a.actor_id
          ORDER BY a.id DESC LIMIT 200`
       )
       .all(),

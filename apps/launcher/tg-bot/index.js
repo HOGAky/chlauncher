@@ -68,6 +68,29 @@ try {
   fs.writeFileSync(path.join(BOT_DIR, 'bot.pid'), String(process.pid));
 } catch { /* read-only dir — probe falls back to command-line search */ }
 
+// getUpdates cursor persisted across restarts — without it Telegram
+// replays up to ~24 h of unacked updates and users get stale answers
+// (double "привязано" messages after a VPS reboot).
+const OFFSET_FILE = path.join(BOT_DIR, '.tg-offset');
+const loadOffset = () => {
+  try {
+    const v = Number(fs.readFileSync(OFFSET_FILE, 'utf8').trim());
+    return Number.isInteger(v) && v >= 0 ? v : null;
+  } catch {
+    return null;
+  }
+};
+const saveOffset = (v) => {
+  try { fs.writeFileSync(OFFSET_FILE, String(v)); } catch { /* read-only dir */ }
+};
+
+/** Milliseconds to wait after a poll error — honors Telegram retry_after, backs off with jitter otherwise. */
+function retryDelay(err, fails) {
+  const m = /retry_after["'\s:]+(\d+)/.exec(err?.message || '');
+  const base = m ? Number(m[1]) * 1000 : Math.min(30_000, 5000 * fails);
+  return base + Math.floor(Math.random() * base * 0.3);
+}
+
 const TOKEN = process.env.TG_BOT_TOKEN;
 const SECRET = process.env.TG_BIND_SECRET;
 const SERVER = (process.env.SERVER_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
@@ -329,6 +352,37 @@ async function grant(chatId, from, args) {
   );
 }
 
+/**
+ * /reset — password recovery for bound accounts (tg_- and tt_- logins
+ * and lost passwords). Server sets a random temp password and kills all
+ * sessions; it is shown here once.
+ */
+async function resetPassword(chatId, from) {
+  const res = await fetch(`${SERVER}/api/tg/reset-password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-bot-secret': SECRET },
+    body: JSON.stringify({
+      telegram_user_id: from.id,
+      actor_telegram_user_id: from.id,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg =
+      data.error === 'NOT_BOUND'
+        ? 'Telegram не привязан к аккаунту — сбрасывать нечего. Привяжите его в лаунчере: Подписка → «Привязать Telegram».'
+        : `Ошибка сброса (${data.error || res.status}). Попробуйте позже.`;
+    return send(chatId, msg);
+  }
+  return send(
+    chatId,
+    `Пароль сброшен. Временный пароль (показан один раз):\n\n` +
+      `<code>${data.temporary_password}</code>\n\n` +
+      `Войдите с ним в лаунчер и смените на свой: Профиль → «Сменить пароль». ` +
+      `Все прежние сессии завершены.`
+  );
+}
+
 const CODE_RE = /^[A-Z0-9]{6,10}$/;
 
 async function handleMessage(msg) {
@@ -363,6 +417,7 @@ async function handleMessage(msg) {
           '• /start &lt;код&gt; — привязка аккаунта из лаунчера\n' +
           '• /status — статус подписки\n' +
           '• /pay — ссылка на оплату\n' +
+          '• /reset — сброс пароля (временный)\n' +
           '• /whoami — ваш Telegram ID\n' +
           '• /channel — ссылка на канал обновлений'
       );
@@ -376,6 +431,7 @@ async function handleMessage(msg) {
         'Чтобы привязать аккаунт, сгенерируйте код в лаунчере: Подписка → «Привязать Telegram».'
     );
   }
+  if (text === '/reset' || text.startsWith('/reset@')) return resetPassword(chatId, msg.from);
   if (text === '/status' || text.startsWith('/status@')) return status(chatId, msg.from);
   if (text === '/pay' || text.startsWith('/pay@')) return pay(chatId, msg.from);
   if (text === '/whoami' || text.startsWith('/whoami@')) {
@@ -399,6 +455,7 @@ function helpText() {
     `• /start &lt;код&gt; — привязка аккаунта из лаунчера\n` +
     `• /status — статус подписки\n` +
     `• /pay — ссылка на оплату\n` +
+    `• /reset — сброс пароля\n` +
     `• /whoami — ваш Telegram ID\n` +
     `• /channel — канал обновлений\n\n` +
     `📢 Канал: ${CHANNEL_URL}`
@@ -422,19 +479,36 @@ async function main() {
   }
   console.log(`[tg-bot] running as @${me.username} — polling, server ${SERVER}`);
 
-  let offset = 0;
+  // Resume the persisted cursor; on first run seed it by skipping the
+  // pending backlog (offset=-1 returns just the latest update id).
+  let offset = loadOffset();
+  if (offset == null) {
+    try {
+      const seed = await tgCall('getUpdates', { offset: -1, timeout: 0 }, 15_000);
+      offset = seed.length ? seed[seed.length - 1].update_id + 1 : 0;
+    } catch {
+      offset = 0;
+    }
+    saveOffset(offset);
+  }
+
+  let fails = 0;
   for (;;) {
     try {
       const updates = await tgCall('getUpdates', { offset, timeout: 25 }, 40_000);
+      fails = 0;
       for (const u of updates) {
         offset = Math.max(offset, u.update_id + 1);
         await handleMessage(u.message || {}).catch((e) =>
           console.error('[tg-bot] message:', e.message)
         );
       }
+      if (updates.length) saveOffset(offset);
     } catch (e) {
-      console.error('[tg-bot] poll:', e.message);
-      await new Promise((r) => setTimeout(r, 5000));
+      fails += 1;
+      const wait = retryDelay(e, fails);
+      console.error(`[tg-bot] poll: ${e.message} — retry in ${Math.round(wait / 1000)}s`);
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
 }

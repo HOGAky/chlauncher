@@ -4,7 +4,7 @@
  * logout.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { EyeOff, LogOut, ClipboardCopy, Radio } from 'lucide-react';
+import { EyeOff, LogOut, ClipboardCopy, Radio, KeyRound } from 'lucide-react';
 import { useApp } from '../App';
 import * as api from '../api';
 import { humanError } from '../errorMessages';
@@ -42,6 +42,44 @@ export default function Header() {
   };
 
   const [copied, setCopied] = useState(false);
+
+  // Change-password popover (next to logout): current + new + confirm.
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwCur, setPwCur] = useState('');
+  const [pwNew, setPwNew] = useState('');
+  const [pwErr, setPwErr] = useState('');
+  const [pwOk, setPwOk] = useState(false);
+  const [pwBusy, setPwBusy] = useState(false);
+  const pwRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pwOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!pwRef.current?.contains(e.target as Node)) setPwOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [pwOpen]);
+
+  const changePw = async () => {
+    if (pwBusy) return;
+    setPwErr('');
+    setPwBusy(true);
+    try {
+      await api.changePassword(pwCur, pwNew);
+      setPwOk(true);
+      setPwCur('');
+      setPwNew('');
+      setTimeout(() => {
+        setPwOk(false);
+        setPwOpen(false);
+      }, 1800);
+    } catch (e) {
+      setPwErr(humanError(e));
+    } finally {
+      setPwBusy(false);
+    }
+  };
   // Quick TikTok connect popover (EFIR parity): click the LIVE badge →
   // @username field + connect/disconnect without leaving the page.
   const [ttOpen, setTtOpen] = useState(false);
@@ -199,6 +237,51 @@ export default function Header() {
         >
           <ClipboardCopy size={16} className={copied ? 'text-green-400' : ''} />
         </Button>
+        <div className="relative" ref={pwRef}>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Сменить пароль"
+            onClick={() => setPwOpen(!pwOpen)}
+          >
+            <KeyRound size={16} />
+          </Button>
+          {pwOpen && (
+            <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg border border-border bg-card p-3 shadow-xl">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void changePw();
+                }}
+                className="flex flex-col gap-2"
+              >
+                <label className="text-xs font-medium text-muted-foreground">
+                  Смена пароля
+                </label>
+                <input
+                  type="password"
+                  autoFocus
+                  className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                  placeholder="Текущий пароль"
+                  value={pwCur}
+                  onChange={(e) => setPwCur(e.target.value)}
+                />
+                <input
+                  type="password"
+                  className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                  placeholder="Новый (мин. 8: буквы и цифры)"
+                  value={pwNew}
+                  onChange={(e) => setPwNew(e.target.value)}
+                />
+                {pwErr && <p className="text-xs text-red-400">{pwErr}</p>}
+                {pwOk && <p className="text-xs text-green-400">Пароль изменён</p>}
+                <Button size="sm" type="submit" disabled={pwBusy || !pwCur || !pwNew}>
+                  Сменить
+                </Button>
+              </form>
+            </div>
+          )}
+        </div>
         <Button variant="ghost" size="icon" title="Выйти" onClick={logout}>
           <LogOut size={16} />
         </Button>

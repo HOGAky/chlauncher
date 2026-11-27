@@ -133,3 +133,65 @@ test('/me exposes hwid_bound flag, never the raw/hashed value', async () => {
   assert.equal(u.hwid, undefined);
   assert.ok(!JSON.stringify(me.json()).includes('HWID-ME-RAW'));
 });
+
+test('password policy: short and letter/digit-less passwords rejected', async () => {
+  for (const [pw, err] of [
+    ['short', 'PASSWORD_TOO_SHORT'],
+    ['onlyletters', 'PASSWORD_TOO_SIMPLE'],
+    ['12345678', 'PASSWORD_TOO_SIMPLE'],
+  ]) {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { email: `pw-${Math.random()}@x.io`, password: pw, hwid: 'HW-PW' },
+    });
+    assert.equal(res.statusCode, 400, pw);
+    assert.equal(res.json().error, err, pw);
+  }
+});
+
+test('change-password rotates the session and enforces the policy', async () => {
+  const body = await register('chpw@x.io', 'HWID-C');
+  const headers = { authorization: `Bearer ${body.token}` };
+
+  // Wrong current password → 401.
+  const wrong = await app.inject({
+    method: 'POST',
+    url: '/api/account/change-password',
+    headers,
+    payload: { current_password: 'nope1234', new_password: 'newpass42' },
+  });
+  assert.equal(wrong.statusCode, 401);
+
+  // Weak new password → policy error.
+  const weak = await app.inject({
+    method: 'POST',
+    url: '/api/account/change-password',
+    headers,
+    payload: { current_password: 'secret123', new_password: 'nodigits' },
+  });
+  assert.equal(weak.json().error, 'PASSWORD_TOO_SIMPLE');
+
+  // Happy path — a fresh token comes back, the old one dies.
+  const ok = await app.inject({
+    method: 'POST',
+    url: '/api/account/change-password',
+    headers,
+    payload: { current_password: 'secret123', new_password: 'newpass42' },
+  });
+  assert.equal(ok.statusCode, 200, ok.body);
+  assert.ok(ok.json().token);
+
+  const stale = await app.inject({ method: 'GET', url: '/api/account/me', headers });
+  assert.equal(stale.statusCode, 401);
+  const fresh = await app.inject({
+    method: 'GET',
+    url: '/api/account/me',
+    headers: { authorization: `Bearer ${ok.json().token}` },
+  });
+  assert.equal(fresh.statusCode, 200);
+
+  // And the new password logs in directly.
+  const relogin = await login('chpw@x.io', 'newpass42', 'HWID-C');
+  assert.equal(relogin.statusCode, 200);
+});

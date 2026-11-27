@@ -46,6 +46,10 @@ export function openDatabase(databasePath) {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    -- A locked DB (backup snapshot, watchdog vacuum) must wait briefly
+    -- instead of erroring the request; NORMAL is safe under WAL.
+    PRAGMA busy_timeout = 5000;
+    PRAGMA synchronous = NORMAL;
 
     CREATE TABLE IF NOT EXISTS users (
       id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -413,7 +417,7 @@ const MIGRATIONS = [
     `);
   },
   // v11 → v12: growth + retention surface adopted from the competitor
-  // teardown (docs/competitor-efir.md):
+  // teardown (docs/archive/competitor-efir.md):
   //  * promo_codes/promo_redemptions — admin-issued codes that grant
   //    subscription days; UNIQUE(code, user_id) makes redeeming the
   //    same code twice impossible; payments row keeps the grant in the
@@ -687,6 +691,32 @@ const MIGRATIONS = [
       ).run();
     } catch { /* table may be absent on DBs that skipped v19 */ }
   },
+  // v20 → v21: admin_audit learns to name non-user actors. The TG
+  // admin-bot's actions (/api/tg/grant, /admin/revoke, /admin/set-role,
+  // /tg/reset-password) are initiated by a Telegram identity that may not
+  // map to a user row — actor_id becomes nullable and actor_label carries
+  // "tg:<id>" markers. Plus covering indexes for hot admin/ledger scans.
+  (db) => {
+    db.exec(`
+      CREATE TABLE admin_audit_new (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        actor_id    INTEGER REFERENCES users(id),
+        actor_label TEXT,
+        action      TEXT NOT NULL,
+        target      TEXT NOT NULL,
+        meta        TEXT NOT NULL DEFAULT '{}',
+        created_at  TEXT NOT NULL
+      );
+      INSERT INTO admin_audit_new (id, actor_id, action, target, meta, created_at)
+        SELECT id, actor_id, action, target, meta, created_at FROM admin_audit;
+      DROP TABLE admin_audit;
+      ALTER TABLE admin_audit_new RENAME TO admin_audit;
+
+      CREATE INDEX idx_admin_audit_created ON admin_audit(created_at);
+      CREATE INDEX idx_payments_user ON payments(user_id);
+      CREATE INDEX idx_device_events_user ON device_events(user_id);
+    `);
+  },
 ];
 
 const TX_DEPTH = Symbol('txDepth');
@@ -853,6 +883,32 @@ export function bumpTokenVersion(db, userId) {
   db.prepare(
     'UPDATE users SET token_version = token_version + 1 WHERE id = ?'
   ).run(userId);
+}
+
+/** Replaces a user's password hash (change/reset flows). */
+export function setUserPassword(db, userId, passwordHash) {
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+    passwordHash,
+    userId
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Audit journal — every privileged mutation leaves a row. `actor_id` is a
+// users.id for in-app admin actions; `actor_label` covers actors that aren't
+// users (e.g. 'tg:<id>' for Telegram bot commands).
+// ---------------------------------------------------------------------------
+
+/**
+ * Appends one admin_audit row.
+ * @param {{actorId?: number|null, actorLabel?: string|null, action: string,
+ *          target: string, meta?: object}} entry
+ */
+export function writeAudit(db, { actorId = null, actorLabel = null, action, target, meta = {} }) {
+  db.prepare(
+    `INSERT INTO admin_audit (actor_id, actor_label, action, target, meta, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(actorId, actorLabel, action, target, JSON.stringify(meta), nowIso());
 }
 
 // ---------------------------------------------------------------------------

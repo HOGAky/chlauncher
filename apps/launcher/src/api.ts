@@ -78,6 +78,10 @@ export const login = (email: string, password: string) =>
 /** Clears the stored session. */
 export const logout = () => cmd<void>('logout');
 
+/** Changes the account password (server rotates the session token). */
+export const changePassword = (current: string, newPassword: string) =>
+  cmd<{ ok: boolean }>('change_password', { current, newPassword });
+
 /** Fires when Rust installed a session outside React (TikTok login window). */
 export const onAuthChanged = (cb: () => void): Promise<UnlistenFn> =>
   listen('auth-changed', () => cb());

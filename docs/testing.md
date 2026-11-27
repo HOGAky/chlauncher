@@ -40,7 +40,7 @@ cd apps/launcher/src-tauri
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 cargo run
 
 # 4) in another terminal — run the 10-step scenario
-node tools/e2e-cdp.mjs
+npm run e2e
 ```
 
 Steps: bootstrap → register → **play blocked (no sub)** → mock-pay →
@@ -49,6 +49,11 @@ mapped commands reach the game → force-kill → mock-expire → **play
 blocked again**.
 
 Last verified: **10/10 PASS**.
+
+The e2e intentionally does NOT run in CI: it needs a live Tauri window
+with WebView2 remote debugging, which means a full native build. It is a
+**mandatory pre-release step** — run it against a fresh build before
+shipping an installer.
 
 ### Note on `cargo test` in src-tauri
 

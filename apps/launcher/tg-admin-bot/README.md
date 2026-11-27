@@ -12,6 +12,8 @@
 | `/grant <tg_id> <дни> [план]` | начислить дни подписки по TG id (вне оплаты) |
 | `/revoke <tg_id>` | отключить подписку немедленно (expired + автопродление off) |
 | `/role <tg_id> <роль>` | `user` / `publisher` (разработчик, публикует игры) / `admin` |
+| `/resetpass <tg_id>` | выдать временный пароль привязанному аккаунту (сессии умирают) |
+| `/audit [n]` | последние n записей аудит-журнала (кто/что/кого) |
 | `/cmd [-t сек] <команда>` | выполнить shell-команду на хосте — ответ: exit-код + хвост stdout/stderr |
 | `/check` | чек здоровья: API, память, диск, load, процесс bind-бота — варны пишутся в лог |
 | `/whoami` | ваш Telegram ID |
@@ -41,7 +43,9 @@
 Всё ходит на серверный bot-only интерфейс (`x-bot-secret` = `TG_BIND_SECRET`):
 `POST /api/tg/grant`, `POST /api/tg/admin/revoke`,
 `POST /api/tg/admin/set-role`, `GET /api/tg/admin/subscribers`,
-`GET /api/tg/bind-status`.
+`GET /api/tg/admin/audit`, `POST /api/tg/reset-password`,
+`GET /api/tg/bind-status`. Каждое POST-действие пишется в `admin_audit`
+с меткой `tg:<ADMIN_TG_ID>` (view — `/audit` или `/api/admin/audit`).
 
 ## Запуск
 

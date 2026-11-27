@@ -429,3 +429,100 @@ test('providers endpoint reports configured rails', async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().tribute, true);
 });
+
+test('bot /api/tg/reset-password issues a temp password and kills sessions', async () => {
+  const { token } = await register('trb12@example.com');
+  const { code } = await linkCode(token);
+  await bind(code, 900012);
+
+  const bot = { 'content-type': 'application/json', ...BOT };
+
+  // Unbound id → 404.
+  const missing = await app.inject({
+    method: 'POST',
+    url: '/api/tg/reset-password',
+    headers: bot,
+    payload: { telegram_user_id: 987654 },
+  });
+  assert.equal(missing.statusCode, 404);
+
+  // Happy path — a policy-compliant temp password comes back once.
+  const ok = await app.inject({
+    method: 'POST',
+    url: '/api/tg/reset-password',
+    headers: bot,
+    payload: { telegram_user_id: 900012, actor_telegram_user_id: 1189459943 },
+  });
+  assert.equal(ok.statusCode, 200, ok.body);
+  const temp = ok.json().temporary_password;
+  assert.ok(temp.length >= 8);
+  assert.match(temp, /[a-zA-Z]/);
+  assert.match(temp, /[0-9]/);
+
+  // The pre-reset JWT is dead (token_version bump).
+  const stale = await app.inject({
+    method: 'GET',
+    url: '/api/account/me',
+    headers: auth(token),
+  });
+  assert.equal(stale.statusCode, 401);
+
+  // The temp password actually logs in.
+  const login = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { email: 'trb12@example.com', password: temp, hwid: 'HW-trb12@example.com' },
+  });
+  assert.equal(login.statusCode, 200, login.body);
+  assert.ok(login.json().token);
+});
+
+test('bot actions land in the audit journal', async () => {
+  const { token } = await register('trb13@example.com');
+  const { code } = await linkCode(token);
+  await bind(code, 900013);
+  const bot = { 'content-type': 'application/json', ...BOT };
+
+  await app.inject({
+    method: 'POST',
+    url: '/api/tg/grant',
+    headers: bot,
+    payload: {
+      telegram_user_id: 900013,
+      days: 30,
+      actor_telegram_user_id: 1189459943,
+    },
+  });
+  await app.inject({
+    method: 'POST',
+    url: '/api/tg/admin/set-role',
+    headers: bot,
+    payload: {
+      telegram_user_id: 900013,
+      role: 'publisher',
+      actor_telegram_user_id: 1189459943,
+    },
+  });
+
+  // Bot-side view.
+  const audit = await app.inject({
+    method: 'GET',
+    url: '/api/tg/admin/audit?limit=10',
+    headers: BOT,
+  });
+  assert.equal(audit.statusCode, 200);
+  const actions = audit.json().entries.map((e) => e.action);
+  assert.ok(actions.includes('tg_grant'), 'grant audited');
+  assert.ok(actions.includes('tg_set_role'), 'set-role audited');
+  const grantRow = audit.json().entries.find((e) => e.action === 'tg_grant');
+  assert.equal(grantRow.target, 'tg:900013');
+
+  // Row shape in the DB: actor_id resolved when the actor tg is bound,
+  // actor_label always carries the tg marker.
+  const row = db
+    .prepare("SELECT * FROM admin_audit WHERE action = 'tg_grant' ORDER BY id DESC LIMIT 1")
+    .get();
+  assert.ok(row);
+  assert.equal(row.target, 'tg:900013');
+  assert.equal(row.actor_label, 'tg:1189459943');
+});

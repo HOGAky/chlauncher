@@ -65,6 +65,28 @@ for (const m of ['log', 'warn', 'error']) {
   };
 }
 
+// getUpdates cursor persisted across restarts — without it Telegram
+// replays up to ~24 h of unacked updates and stale commands re-execute.
+const OFFSET_FILE = path.join(BOT_DIR, '.tg-offset');
+const loadOffset = () => {
+  try {
+    const v = Number(fs.readFileSync(OFFSET_FILE, 'utf8').trim());
+    return Number.isInteger(v) && v >= 0 ? v : null;
+  } catch {
+    return null;
+  }
+};
+const saveOffset = (v) => {
+  try { fs.writeFileSync(OFFSET_FILE, String(v)); } catch { /* read-only dir */ }
+};
+
+/** Milliseconds to wait after a poll error — honors Telegram retry_after, backs off with jitter otherwise. */
+function retryDelay(err, fails) {
+  const m = /retry_after["'\s:]+(\d+)/.exec(err?.message || '');
+  const base = m ? Number(m[1]) * 1000 : Math.min(30_000, 5000 * fails);
+  return base + Math.floor(Math.random() * base * 0.3);
+}
+
 const TOKEN = process.env.TG_ADMIN_BOT_TOKEN;
 const SECRET = process.env.TG_BIND_SECRET;
 const SERVER = (process.env.SERVER_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
@@ -119,7 +141,12 @@ async function api(method, path, body) {
       'content-type': 'application/json',
       'x-bot-secret': SECRET,
     },
-    body: body == null ? undefined : JSON.stringify(body),
+    // Every POST carries the admin's Telegram id so server-side
+    // admin_audit rows name who ran the action.
+    body:
+      body == null
+        ? undefined
+        : JSON.stringify({ actor_telegram_user_id: ADMIN_ID, ...body }),
   });
   const data = await res.json().catch(() => ({}));
   return { status: res.status, data };
@@ -143,6 +170,8 @@ const HELP =
   '/grant &lt;tg_id&gt; &lt;дни&gt; [план] — начислить подписку\n' +
   '/revoke &lt;tg_id&gt; — отключить подписку\n' +
   '/role &lt;tg_id&gt; &lt;user|publisher|admin&gt; — выдать роль\n' +
+  '/resetpass &lt;tg_id&gt; — выдать временный пароль\n' +
+  '/audit [n] — последние действия (аудит-журнал)\n' +
   '/check — проверка здоровья (API, память, диск, bind-бот)\n' +
   '/cmd [-t сек] &lt;команда&gt; — выполнить shell-команду на хосте\n' +
   '    <i>вывод: exit-код + хвост stdout/stderr; ' +
@@ -254,6 +283,43 @@ async function setRole(chatId, tgId, role) {
     admin: 'администратор',
   };
   return send(chatId, `TG <code>${tgId}</code> теперь: <b>${names[role] || role}</b>.`);
+}
+
+/** /resetpass <tg_id> — выдать временный пароль привязанному аккаунту. */
+async function resetPass(chatId, tgId) {
+  const { status, data } = await api('POST', '/api/tg/reset-password', {
+    telegram_user_id: tgId,
+  });
+  if (status !== 200) {
+    const msg =
+      data.error === 'NOT_BOUND'
+        ? `TG id <code>${tgId}</code> не привязан к аккаунту.`
+        : `Ошибка (${data.error || status}).`;
+    return send(chatId, msg);
+  }
+  return send(
+    chatId,
+    `Пароль сброшен для TG <code>${tgId}</code>. Временный пароль (один раз):\n\n` +
+      `<code>${data.temporary_password}</code>\n\n` +
+      `Передайте пользователю — все его сессии завершены.`
+  );
+}
+
+/** /audit [n] — последние n записей аудит-журнала (default 15). */
+async function auditLog(chatId, countArg) {
+  const n = Math.min(Math.max(Number(countArg) || 15, 1), 50);
+  const { status, data } = await api('GET', `/api/tg/admin/audit?limit=${n}`);
+  if (status !== 200) {
+    return send(chatId, `Ошибка сервера (${data.error || status}).`);
+  }
+  if (!data.entries.length) {
+    return send(chatId, 'Аудит-журнал пуст.');
+  }
+  const lines = data.entries.map((e) => {
+    const ts = new Date(e.created_at).toLocaleString('ru-RU');
+    return `• <code>${esc(ts)}</code> ${esc(e.actor)} → <b>${esc(e.action)}</b> ${esc(e.target)}`;
+  });
+  return send(chatId, `<b>Аудит (${data.entries.length}):</b>\n${lines.join('\n')}`);
 }
 
 /**
@@ -514,6 +580,15 @@ async function handleMessage(msg) {
       }
       return setRole(chatId, tgId, role);
     }
+    case '/resetpass': {
+      const tgId = Number(args[0]);
+      if (!Number.isInteger(tgId)) {
+        return send(chatId, 'Использование: <code>/resetpass &lt;tg_id&gt;</code>');
+      }
+      return resetPass(chatId, tgId);
+    }
+    case '/audit':
+      return auditLog(chatId, args[0]);
     case '/check': {
       const results = await runHealth();
       return send(chatId, healthText(results));
@@ -543,6 +618,8 @@ async function main() {
       { command: 'grant', description: 'Дни подписки: /grant <tg_id> <дни> [план]' },
       { command: 'revoke', description: 'Отключить подписку: /revoke <tg_id>' },
       { command: 'role', description: 'Роль: /role <tg_id> <user|publisher|admin>' },
+      { command: 'resetpass', description: 'Временный пароль: /resetpass <tg_id>' },
+      { command: 'audit', description: 'Аудит-журнал: /audit [n]' },
       { command: 'whoami', description: 'Мой Telegram ID' },
       { command: 'help', description: 'Справка по командам' },
     ],
@@ -587,19 +664,36 @@ async function main() {
     }, CHECK_INTERVAL_MS).unref();
   }
 
-  let offset = 0;
+  // Resume the persisted cursor; on first run seed it by skipping the
+  // pending backlog (offset=-1 returns just the latest update id).
+  let offset = loadOffset();
+  if (offset == null) {
+    try {
+      const seed = await tgCall('getUpdates', { offset: -1, timeout: 0 }, 15_000);
+      offset = seed.length ? seed[seed.length - 1].update_id + 1 : 0;
+    } catch {
+      offset = 0;
+    }
+    saveOffset(offset);
+  }
+
+  let fails = 0;
   for (;;) {
     try {
       const updates = await tgCall('getUpdates', { offset, timeout: 25 }, 40_000);
+      fails = 0;
       for (const u of updates) {
         offset = Math.max(offset, u.update_id + 1);
         await handleMessage(u.message || {}).catch((e) =>
           console.error('[tg-admin] message:', e.message)
         );
       }
+      if (updates.length) saveOffset(offset);
     } catch (e) {
-      console.error('[tg-admin] poll:', e.message);
-      await sleep(5000);
+      fails += 1;
+      const wait = retryDelay(e, fails);
+      console.error(`[tg-admin] poll: ${e.message} — retry in ${Math.round(wait / 1000)}s`);
+      await sleep(wait);
     }
   }
 }

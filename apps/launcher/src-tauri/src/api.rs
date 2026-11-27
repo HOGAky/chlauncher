@@ -310,6 +310,23 @@ impl ApiClient {
         .await
     }
 
+    /// `POST /api/account/change-password` — returns `{ok, token}` where
+    /// `token` is a fresh session (every old JWT dies with the bump).
+    pub async fn change_password(
+        &self,
+        token: &str,
+        current: &str,
+        new_password: &str,
+    ) -> Result<Value, ApiError> {
+        self.req(
+            reqwest::Method::POST,
+            "/api/account/change-password",
+            Some(token),
+            Some(json!({"current_password": current, "new_password": new_password})),
+        )
+        .await
+    }
+
     /// `GET /api/billing/subscription`.
     pub async fn subscription(&self, token: &str) -> Result<Subscription, ApiError> {
         let v: Value = self

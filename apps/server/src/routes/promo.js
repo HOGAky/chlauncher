@@ -1,6 +1,6 @@
 /**
  * @file routes/promo.js
- * Growth surface adopted from the EFIR teardown (docs/competitor-efir.md):
+ * Growth surface adopted from the EFIR teardown (docs/archive/competitor-efir.md):
  *
  *  POST /api/promo/redeem    {code}  → grants the code's subscription days
  *  GET  /api/referrals               → my referral code + stats

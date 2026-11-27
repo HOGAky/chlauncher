@@ -12,9 +12,12 @@ import {
   setUserHwid,
   markHwidReset,
   recordDeviceEvent,
+  setUserPassword,
+  bumpTokenVersion,
   nowIso,
 } from '../db.js';
 import { isUsableHwid, hwidHash, ipHash } from '../hwid.js';
+import { hashPassword, verifyPassword, passwordPolicyError, signToken } from '../auth.js';
 import { refreshSubscription, subscriptionView } from '../subscriptions.js';
 
 const HWID_RESET_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -76,4 +79,35 @@ export default async function accountRoutes(app, { db, authenticate }) {
     recordDeviceEvent(db, user.id, 'reset', hash, ipHash(request.ip));
     return { ok: true, hwid_bound: !!hash, reset_at: nowIso() };
   });
+
+  /**
+   * POST /api/account/change-password
+   * Body: {current_password, new_password} — verifies the current
+   * password, enforces the password policy on the new one, then bumps
+   * token_version so every other session dies with the old credential.
+   * Rate-limited like login: an online brute-force path otherwise exists
+   * for any leaked JWT.
+   */
+  app.post(
+    '/change-password',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const { current_password, new_password } = request.body || {};
+      const user = findUserById(db, request.auth.userId);
+      if (!verifyPassword(current_password || '', user.password_hash)) {
+        return reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+      }
+      const pwErr = passwordPolicyError(new_password);
+      if (pwErr) {
+        return reply.code(400).send({ error: pwErr });
+      }
+      setUserPassword(db, user.id, hashPassword(new_password));
+      // Old-password sessions must die too — the response carries a fresh
+      // token so the caller's own session survives the bump.
+      bumpTokenVersion(db, user.id);
+      const fresh = findUserById(db, user.id);
+      recordDeviceEvent(db, user.id, 'password_changed', null, ipHash(request.ip));
+      return { ok: true, token: signToken(fresh) };
+    }
+  );
 }

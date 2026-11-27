@@ -315,3 +315,26 @@ share|subscribe`, поля `vip|fan_level|is_moderator|is_superfan|gift_id|coins
   трейлеры соавторства в сообщения коммитов.
 - Проверять изменения на микростадиях (синтаксис JS/HTML, `tsc --noEmit`,
   `cargo check`, профильные тесты) сразу после каждого смыслового блока.
+
+## Тесты/валидация
+
+- `npm run test:server` — весь server-сьют (node --test, test.env).
+- `node --test src/errorMessages.test.ts src/xss-scan.test.mjs` в apps/launcher —
+  контракт ошибок + статический XSS-сканер innerHTML.
+- `npm run e2e` — ручной CDP-прогон по живому лаунчеру (нужен запущенный
+  Tauri с WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222);
+  pre-release шаг, в CI не крутится (нужна живая сборка).
+
+## Правила документации
+
+- `docs/archive/` — исторические спеки (competitor-efir, production-readiness):
+  контекст «почему», не источник истины. Живые спеки правятся вместе с кодом.
+- Завершённые фичи-спеки со временем уходят в archive/ — не накапливаем.
+
+## Аудит и журналы
+
+- `admin_audit` — все привилегированные мутации: admin API (actor_id) и
+  TG-бот действия (actor_label='tg:<id>'); view: /api/admin/audit и
+  /api/tg/admin/audit (бот /audit). Пишется через db.js::writeAudit.
+- tg-бот поверхность (/api/tg/*) rate-limited: 60 req/min/IP на эндпоинт,
+  webhook 120/min — не глушить при правках.

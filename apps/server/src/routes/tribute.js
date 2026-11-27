@@ -32,6 +32,9 @@ import {
   findPlan,
   findSubscription,
   updateSubscription,
+  setUserPassword,
+  bumpTokenVersion,
+  writeAudit,
 } from '../db.js';
 import {
   activateOrExtend,
@@ -39,7 +42,11 @@ import {
   refreshSubscription,
   subscriptionView,
 } from '../subscriptions.js';
+import { hashPassword, generateTempPassword } from '../auth.js';
 import { withTx } from '../db.js';
+
+/** Per-route rate cap for bot-shared-secret endpoints (60 req/min/IP). */
+const BOT_RL = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
 
 const LINK_CODE_TTL_MIN = 30;
 const LINK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -59,6 +66,27 @@ function safeEqual(a, b) {
   const ba = Buffer.from(String(a), 'utf8');
   const bb = Buffer.from(String(b), 'utf8');
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+/**
+ * Builds an admin_audit entry for a Telegram-bot action. `actorTg` is the
+ * admin's Telegram id (sent by the bot); when that id is bound to an
+ * account it resolves to actor_id, otherwise the row still names the
+ * actor via actor_label.
+ */
+function tgAudit(db, actorTg, action, targetTg, meta = {}) {
+  const actorId = Number.isInteger(actorTg)
+    ? db
+        .prepare('SELECT user_id FROM tg_bindings WHERE telegram_user_id = ?')
+        .get(actorTg)?.user_id ?? null
+    : null;
+  return {
+    actorId,
+    actorLabel: Number.isInteger(actorTg) ? `tg:${actorTg}` : 'tg:bot',
+    action,
+    target: `tg:${targetTg}`,
+    meta,
+  };
 }
 
 /** Resolves our plan_code for a Tribute subscription_id. */
@@ -177,7 +205,9 @@ export default async function tributeRoutes(app, { db, authenticate }) {
    * The raw body is stashed on request.raw.rawBody by the JSON parser in
    * app.js — signature check runs BEFORE trusting parsed fields.
    */
-  app.post('/tribute/webhook', async (request, reply) => {
+  app.post('/tribute/webhook', {
+    config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
     if (!config.tributeApiKey) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -282,7 +312,10 @@ export async function tgRoutes(app, { db, authenticate }) {
    * POST /api/tg/link-code — {plan_code?} → one-shot deep-link code for
    * the bind-bot. Launcher opens `bot_url` in the system browser.
    */
-  app.post('/link-code', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/link-code', {
+    preHandler: authenticate,
+    config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
     if (!config.tributeBotUrl || !config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -314,7 +347,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * upserts the binding, replays unmatched webhook events and returns
    * the product link the bot should show next.
    */
-  app.post('/bind', async (request, reply) => {
+  app.post('/bind', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -366,7 +399,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * sender's Telegram id. The next /telegram-status poll consumes the
    * code and issues the session. Same shared-secret auth as /bind.
    */
-  app.post('/login-claim', async (request, reply) => {
+  app.post('/login-claim', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -397,7 +430,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * GET /api/tg/bind-status?telegram_user_id=… — bot-side lookup for
    * `/status` replies. Same shared-secret auth as /bind.
    */
-  app.get('/bind-status', async (request, reply) => {
+  app.get('/bind-status', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -433,7 +466,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * /bind; the bot itself gates the command by OWNER_TG_IDS.
    * Body: {telegram_user_id, days, plan_code?} → updated subscription.
    */
-  app.post('/grant', async (request, reply) => {
+  app.post('/grant', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -444,6 +477,7 @@ export async function tgRoutes(app, { db, authenticate }) {
       telegram_user_id: tgId,
       days,
       plan_code: planCode,
+      actor_telegram_user_id: actorTg,
     } = request.body || {};
     const nDays = Number(days);
     if (!Number.isInteger(tgId) || !Number.isInteger(nDays) || nDays < 1 || nDays > 3660) {
@@ -465,6 +499,11 @@ export async function tgRoutes(app, { db, authenticate }) {
       days: nDays,
       planCode: planCode || null,
     });
+    writeAudit(db, tgAudit(db, actorTg, 'tg_grant', tgId, {
+      days: nDays,
+      plan_code: planCode || 'pro',
+      target_user_id: binding.user_id,
+    }));
     request.log.info({ tgId, days: nDays }, 'subscription granted via tg bot');
     return { ok: true, subscription: subscriptionView(subscription) };
   });
@@ -474,7 +513,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * account's subscription immediately (chargeback/refund/manual off —
    * the paid days are simply cut). Same shared-secret auth as /bind.
    */
-  app.post('/admin/revoke', async (request, reply) => {
+  app.post('/admin/revoke', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -482,6 +521,7 @@ export async function tgRoutes(app, { db, authenticate }) {
       return reply.code(401).send({ error: 'INVALID_SECRET' });
     }
     const tgId = Number(request.body?.telegram_user_id);
+    const actorTg = Number(request.body?.actor_telegram_user_id) || null;
     if (!Number.isInteger(tgId)) {
       return reply.code(400).send({ error: 'INVALID_PAYLOAD' });
     }
@@ -496,6 +536,9 @@ export async function tgRoutes(app, { db, authenticate }) {
          SET status = 'expired', current_period_end = ?, auto_renew = 0
        WHERE user_id = ?`
     ).run(nowIso(), binding.user_id);
+    writeAudit(db, tgAudit(db, actorTg, 'tg_revoke', tgId, {
+      target_user_id: binding.user_id,
+    }));
     request.log.info({ tgId }, 'subscription revoked via tg bot');
     return {
       ok: true,
@@ -508,7 +551,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * account's role {user|publisher|admin} — e.g. publisher can release
    * games to the catalog. Same shared-secret auth as /bind.
    */
-  app.post('/admin/set-role', async (request, reply) => {
+  app.post('/admin/set-role', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -516,6 +559,7 @@ export async function tgRoutes(app, { db, authenticate }) {
       return reply.code(401).send({ error: 'INVALID_SECRET' });
     }
     const tgId = Number(request.body?.telegram_user_id);
+    const actorTg = Number(request.body?.actor_telegram_user_id) || null;
     const role = String(request.body?.role || '');
     if (!Number.isInteger(tgId)) {
       return reply.code(400).send({ error: 'INVALID_PAYLOAD' });
@@ -530,6 +574,10 @@ export async function tgRoutes(app, { db, authenticate }) {
       return reply.code(404).send({ error: 'NOT_BOUND' });
     }
     db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, binding.user_id);
+    writeAudit(db, tgAudit(db, actorTg, 'tg_set_role', tgId, {
+      role,
+      target_user_id: binding.user_id,
+    }));
     request.log.info({ tgId, role }, 'role set via tg bot');
     return { ok: true, role };
   });
@@ -539,7 +587,7 @@ export async function tgRoutes(app, { db, authenticate }) {
    * every bound Telegram id with role + subscription state. Same
    * shared-secret auth as /bind.
    */
-  app.get('/admin/subscribers', async (request, reply) => {
+  app.get('/admin/subscribers', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
       return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
     }
@@ -589,6 +637,72 @@ export async function tgRoutes(app, { db, authenticate }) {
           },
         };
       }),
+    };
+  });
+
+  /**
+   * POST /api/tg/reset-password — bot-side recovery: sets a random
+   * temporary password on the account bound to `telegram_user_id` and
+   * returns it ONCE (the bot shows it to the user; nothing is stored
+   * readable). All existing sessions die via token_version bump.
+   * Recovery path for tg_- and tt_- accounts that have no usable password.
+   */
+  app.post('/reset-password', BOT_RL, async (request, reply) => {
+    if (!config.tgBindSecret) {
+      return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
+    }
+    if (!safeEqual(request.headers['x-bot-secret'] || '', config.tgBindSecret)) {
+      return reply.code(401).send({ error: 'INVALID_SECRET' });
+    }
+    const tgId = Number(request.body?.telegram_user_id);
+    const actorTg = Number(request.body?.actor_telegram_user_id) || null;
+    if (!Number.isInteger(tgId)) {
+      return reply.code(400).send({ error: 'INVALID_PAYLOAD' });
+    }
+    const binding = db
+      .prepare('SELECT user_id FROM tg_bindings WHERE telegram_user_id = ?')
+      .get(tgId);
+    if (!binding) {
+      return reply.code(404).send({ error: 'NOT_BOUND' });
+    }
+    const tempPassword = generateTempPassword();
+    setUserPassword(db, binding.user_id, hashPassword(tempPassword));
+    bumpTokenVersion(db, binding.user_id);
+    writeAudit(db, tgAudit(db, actorTg ?? tgId, 'tg_password_reset', tgId, {
+      target_user_id: binding.user_id,
+    }));
+    request.log.info({ tgId }, 'password reset via tg bot');
+    return { ok: true, temporary_password: tempPassword };
+  });
+
+  /**
+   * GET /api/tg/admin/audit?limit= — bot-side owner view of the audit
+   * journal (last N entries, newest first). Same shared-secret auth.
+   */
+  app.get('/admin/audit', BOT_RL, async (request, reply) => {
+    if (!config.tgBindSecret) {
+      return reply.code(501).send({ error: 'PROVIDER_NOT_CONFIGURED' });
+    }
+    if (!safeEqual(request.headers['x-bot-secret'] || '', config.tgBindSecret)) {
+      return reply.code(401).send({ error: 'INVALID_SECRET' });
+    }
+    const limit = Math.min(Number(request.query?.limit) || 20, 100);
+    const rows = db
+      .prepare(
+        `SELECT a.action, a.target, a.actor_label, a.created_at, u.email AS actor_email
+           FROM admin_audit a
+           LEFT JOIN users u ON u.id = a.actor_id
+          ORDER BY a.id DESC
+          LIMIT ?`
+      )
+      .all(limit);
+    return {
+      entries: rows.map((r) => ({
+        action: r.action,
+        target: r.target,
+        actor: r.actor_email || r.actor_label || 'system',
+        created_at: r.created_at,
+      })),
     };
   });
 

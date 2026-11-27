@@ -10,9 +10,10 @@
   "scripts": {
     "dev:server": "npm run dev --workspace @chlauncher/server",
     "dev:launcher": "npm run tauri:dev --workspace @chlauncher/launcher",
-    "test:server": "npm test --workspace @chlauncher/server"
+    "test:server": "npm test --workspace @chlauncher/server",
+    "e2e": "node tools/e2e-cdp.mjs"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.13.0"
   }
 }

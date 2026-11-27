@@ -660,6 +660,7 @@ pub fn run() {
             commands::register_account,
             commands::login,
             commands::logout,
+            commands::change_password,
             commands::get_subscription,
             commands::billing_checkout,
             commands::billing_providers,

@@ -34,6 +34,7 @@ import {
   verifyPassword,
   signToken,
   syncAdminRole,
+  passwordPolicyError,
 } from '../auth.js';
 import { isUsableHwid, hwidHash, ipHash } from '../hwid.js';
 import {
@@ -115,8 +116,9 @@ export default async function authRoutes(app, { db, authenticate }) {
       if (!email || !EMAIL_RE.test(email)) {
         return reply.code(400).send({ error: 'INVALID_EMAIL' });
       }
-      if (!password || password.length < 6) {
-        return reply.code(400).send({ error: 'PASSWORD_TOO_SHORT' });
+      const pwErr = passwordPolicyError(password);
+      if (pwErr) {
+        return reply.code(400).send({ error: pwErr });
       }
       if (hwid != null && !isUsableHwid(hwid)) {
         return reply.code(400).send({ error: 'HWID_UNAVAILABLE' });

@@ -7,10 +7,23 @@
  * own signal handling (the `onClose` hook closes the database).
  */
 
-import { buildApp } from './app.js';
-import { config } from './config.js';
-import { startExpirySweeper } from './subscriptions.js';
-import { sweepUploadTemps } from './build_store.js';
+// Runtime floor: `node:sqlite` needs Node >= 22.13 (unflagged there).
+// Static imports would crash with a cryptic ERR_UNKNOWN_BUILTIN_MODULE
+// before any check could run — so this gate runs first and the app
+// modules load dynamically after it.
+const [maj, min] = process.versions.node.split('.').map(Number);
+if (maj < 22 || (maj === 22 && min < 13)) {
+  console.error(
+    `[startup] FATAL: Node >= 22.13 required for node:sqlite — ` +
+      `running ${process.versions.node}. Upgrade Node (see .nvmrc).`
+  );
+  process.exit(1);
+}
+
+const { buildApp } = await import('./app.js');
+const { config } = await import('./config.js');
+const { startExpirySweeper } = await import('./subscriptions.js');
+const { sweepUploadTemps } = await import('./build_store.js');
 
 const { app, db } = await buildApp({
   databasePath: config.databasePath,
