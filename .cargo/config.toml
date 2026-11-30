@@ -7,6 +7,10 @@ rustflags = ["-C", "target-feature=+crt-static"]
 # real w64devkit tools. `C:\Users\hoga8\bin\gcc.exe` is an earlier PATH
 # entry that runs but produces no objects — cc-rs then fails at `ar` with
 # ".o: No such file or directory".
+# The vars are TARGET-suffixed (`CC_<triple>`) on purpose: a bare `CC`/`AR`
+# would also leak into the MSVC release build in CI, where w64devkit does
+# not exist. cc-rs reads per-target env first, so the GNU dev toolchain on
+# this machine is pinned while the MSVC pipeline stays untouched.
 [env]
-CC = { value = "C:/w64devkit/bin/gcc.exe", force = true }
-AR = { value = "C:/w64devkit/bin/ar.exe", force = true }
+CC_x86_64_pc_windows_gnu = { value = "C:/w64devkit/bin/gcc.exe", force = true }
+AR_x86_64_pc_windows_gnu = { value = "C:/w64devkit/bin/ar.exe", force = true }
