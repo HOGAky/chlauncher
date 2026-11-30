@@ -163,6 +163,7 @@ jobs:
           cargo install cargo-cyclonedx --locked
           cargo cyclonedx --all -f json
           Get-ChildItem -Recurse -Filter *.cdx.json |
+            Where-Object { $_.DirectoryName -notlike '*release-artifacts*' } |
             Copy-Item -Destination release-artifacts/
           Get-ChildItem release-artifacts/
 
