@@ -26,6 +26,7 @@ on:
 
 env:
   VITE_API_URL: ${{ vars.VITE_API_URL }}
+  UPDATER_DOWNLOAD_BASE: ${{ vars.UPDATER_DOWNLOAD_BASE }}
   ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
   ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
   # Presence check for the optional Authenticode step — `if:` can't
@@ -176,6 +177,9 @@ jobs:
           # that file is produced by tauri-action which we don't use.
           # Generate the updater manifest ourselves in the Tauri v2 format.
           $tag = $env:GITHUB_REF_NAME          # e.g. v0.1.0-rc1
+          # UPDATER_DOWNLOAD_BASE repo var → self-hosted artifacts (post-private
+          # repo); default keeps the GitHub release URL.
+          $base = if ($env:UPDATER_DOWNLOAD_BASE) { $env:UPDATER_DOWNLOAD_BASE.TrimEnd('/') } else { "https://github.com/HOGAky/chlauncher/releases/download/$tag" }
           $setupFile = Get-ChildItem "$nsis/*-setup.exe" | Select-Object -First 1
           if (-not $setupFile) { throw "no NSIS setup exe in $nsis" }
           $setup = $setupFile.Name
@@ -189,7 +193,7 @@ jobs:
             platforms = [ordered]@{
               "windows-x86_64" = [ordered]@{
                 signature = (Get-Content $sigPath -Raw).Trim()
-                url       = "https://github.com/HOGAky/chlauncher/releases/download/$tag/$setup"
+                url       = "$base/$setup"
               }
             }
           } | ConvertTo-Json -Depth 6
