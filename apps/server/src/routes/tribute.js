@@ -89,6 +89,18 @@ function tgAudit(db, actorTg, action, targetTg, meta = {}) {
   };
 }
 
+/**
+ * Whether a Tribute subscription_id is ours to act on. The webhook URL
+ * is account-wide, so events arrive for every product on the Tribute
+ * account — a non-empty TRIBUTE_PLAN_MAP is an allowlist; an empty one
+ * keeps the legacy "everything maps to the caller's plan" behaviour.
+ */
+function subscriptionMapped(subscriptionId) {
+  const map = config.tributePlanMap;
+  if (!map || Object.keys(map).length === 0) return true;
+  return subscriptionId != null && map[String(subscriptionId)] != null;
+}
+
 /** Resolves our plan_code for a Tribute subscription_id. */
 function planForSubscription(db, tributeSubId, fallbackUserId) {
   const mapped = config.tributePlanMap[String(tributeSubId)];
@@ -176,6 +188,10 @@ function replayUnmatched(db, telegramUserId, userId) {
   for (const ev of rows) {
     const p = JSON.parse(ev.payload || '{}');
     let ok = false;
+    if (!subscriptionMapped(p.subscription_id)) {
+      mark.run(userId, ev.id); // foreign product — consume, never grant
+      continue;
+    }
     if (ev.event === 'new_subscription' || ev.event === 'renewed_subscription') {
       ok = applyPaidEvent(db, {
         userId,
@@ -257,21 +273,32 @@ export default async function tributeRoutes(app, { db, authenticate }) {
         request.log.warn({ tgId, subscriptionId }, 'tribute event for unbound telegram user');
         return { ok: true };
       }
-      const planCode = planForSubscription(db, subscriptionId, userId);
-      const applied = withTx(db, () => {
-        const ok = applyPaidEvent(db, {
-          userId, subscriptionId, period: payload.period, expiresAt, planCode,
-        });
-        db.prepare(
-          'UPDATE subscriptions SET auto_renew = 1 WHERE user_id = ?'
-        ).run(userId);
-        return ok;
-      });
+      const known = subscriptionMapped(subscriptionId);
+      const planCode = known ? planForSubscription(db, subscriptionId, userId) : null;
+      const applied = known
+        ? withTx(db, () => {
+            const ok = applyPaidEvent(db, {
+              userId, subscriptionId, period: payload.period, expiresAt, planCode,
+            });
+            db.prepare(
+              'UPDATE subscriptions SET auto_renew = 1 WHERE user_id = ?'
+            ).run(userId);
+            return ok;
+          })
+        : false;
       logEvent(db, {
         event: name, externalId, telegramUserId: tgId,
         matchedUserId: userId, applied, payload,
       });
     } else if (name === 'cancelled_subscription') {
+      if (!subscriptionMapped(subscriptionId)) {
+        // A shop/other-product cancel must not cap our paid period.
+        logEvent(db, {
+          event: name, externalId, telegramUserId: tgId,
+          matchedUserId: userId, applied: false, payload,
+        });
+        return { ok: true };
+      }
       if (userId == null) {
         logEvent(db, {
           event: name, externalId, telegramUserId: tgId,

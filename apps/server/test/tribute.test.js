@@ -224,6 +224,56 @@ test('cancelled with earlier expires_at caps the paid period', async () => {
   assert.equal(subOf(user.id).current_period_end, early);
 });
 
+test('events for unmapped subscription ids never grant or cancel', async () => {
+  const { user, token } = await register('trb-unmapped@example.com');
+  const { code } = await linkCode(token);
+  await bind(code, 900099);
+  await webhook(subEvent('new_subscription', { telegram_user_id: 900099 }));
+  const paidEnd = subOf(user.id).current_period_end;
+  assert.equal(subOf(user.id).status, 'active');
+
+  // A paid event for another product on the same Tribute account →
+  // no extra days, journaled as unapplied.
+  const foreign = subEvent('new_subscription', {
+    telegram_user_id: 900099,
+    subscription_id: 9999,
+    expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+  });
+  assert.equal((await webhook(foreign)).statusCode, 200);
+  assert.equal(subOf(user.id).current_period_end, paidEnd);
+  const ev = db
+    .prepare('SELECT * FROM billing_events WHERE external_id LIKE ? ORDER BY id DESC LIMIT 1')
+    .get('trb:9999:%');
+  assert.equal(ev.applied, 0);
+
+  // A cancel for that foreign product must not touch our sub either.
+  await webhook(
+    subEvent('cancelled_subscription', {
+      telegram_user_id: 900099,
+      subscription_id: 9999,
+      expires_at: new Date(Date.now() + 1 * 86400000).toISOString(),
+    })
+  );
+  const sub = subOf(user.id);
+  assert.equal(sub.current_period_end, paidEnd);
+  assert.equal(sub.auto_renew, 1);
+});
+
+test('unmapped paid event before binding is never replayed on bind', async () => {
+  const { user, token } = await register('trb-unmapped2@example.com');
+  await webhook(
+    subEvent('new_subscription', {
+      telegram_user_id: 900098,
+      subscription_id: 9999,
+    })
+  );
+  const { code } = await linkCode(token);
+  const b = await bind(code, 900098);
+  assert.equal(b.statusCode, 200);
+  assert.equal(b.json().applied_events, 0);
+  assert.equal(subOf(user.id).status, 'expired');
+});
+
 // ------------------------------------------------------------- binding
 
 test('link-code is one-shot and expires; bind needs the secret', async () => {
