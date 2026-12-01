@@ -44,9 +44,10 @@ git config --global --get-all safe.directory 2>/dev/null | grep -qx "$APP_DIR" \
 cd "$APP_DIR"
 
 # ---------------------------------------------------------------- git checkout
-if [ ! -d .git ]; then
+if ! git rev-parse -q --verify HEAD >/dev/null 2>&1; then
   say "converting $APP_DIR into a git checkout (.env/data/static survive)"
-  git init -q
+  [ -d .git ] || git init -q
+  git remote remove origin 2>/dev/null || true
   git remote add origin "$(clone_url)"
   git fetch -q origin main
   # reset --hard (not checkout): every repo file already exists here as
