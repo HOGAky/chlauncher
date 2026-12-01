@@ -13,7 +13,9 @@ Restart=always
 RestartSec=5
 StartLimitIntervalSec=60
 StartLimitBurst=10
-NoNewPrivileges=true
+# NOTE: NoNewPrivileges is deliberately OFF — /restart needs sudo for the
+# narrow sudoers rule (3 own units only). /cmd is a shell surface by design,
+# so the flag bought no real isolation here. ProtectSystem stays.
 ProtectSystem=strict
 
 [Install]
