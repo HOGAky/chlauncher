@@ -32,6 +32,9 @@ env:
   # Presence check for the optional Authenticode step — `if:` can't
   # read secrets directly, so the value is surfaced at workflow level.
   CODESIGN_PFX_B64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+  # Presence check for the VPS artifact-deploy step (same pattern as the
+  # codesign hook — `if:` can't read secrets directly).
+  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
 
 jobs:
   build:
@@ -205,6 +208,32 @@ jobs:
         with:
           generate_release_notes: true
           files: release-artifacts/*
+
+      # Push updater artifacts to the self-hosted endpoint. Order matters:
+      # binary + signature FIRST, latest.json LAST — clients fetching the
+      # manifest mid-deploy must never reference a not-yet-uploaded exe.
+      # `chlauncher-setup.exe` (the /download file) goes last of all.
+      - name: Deploy updater artifacts to VPS
+        if: env.DEPLOY_SSH_KEY != ''
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $keyPath = "$env:RUNNER_TEMP\chldeploy.key"
+          [IO.File]::WriteAllText($keyPath, $env:DEPLOY_SSH_KEY + "`n")
+          icacls $keyPath /inheritance:r /grant:r "$env:USERNAME:R" | Out-Null
+          $sshOpts = @('-i', $keyPath, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=20')
+          $dst = "chldeploy@$env:DEPLOY_HOST"
+          $setup = Get-ChildItem "release-artifacts/*x64-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw 'no x64-setup.exe in release-artifacts' }
+          # 1) installer + signature into updates/
+          scp $sshOpts "$($setup.FullName)" "$($setup.FullName).sig" "${dst}:/var/www/chl-dl/updates/"
+          # 2) manifest last — flips clients onto the new version atomically-ish
+          scp $sshOpts release-artifacts/latest.json "${dst}:/var/www/chl-dl/updates/latest.json"
+          # 3) the public /download file mirrors the fresh installer
+          ssh $sshOpts $dst "cp '/var/www/chl-dl/updates/$($setup.Name)' /var/www/chl-dl/chlauncher-setup.exe"
+          Remove-Item $keyPath -Force
+          Write-Output "deployed $($setup.Name) + latest.json to $env:DEPLOY_HOST"
 
       # Publish the game build to the prod catalog so launchers can
       # download it right after the release lands. Skipped when the
