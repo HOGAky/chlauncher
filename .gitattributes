@@ -1,0 +1,21 @@
+# Shell scripts must keep LF endings — they run on the Linux VPS.
+*.sh text eol=lf
+
+# Generated bundle — committed intentionally (build.rs copies it into the
+# Tauri resources) but noise-free in diffs/reviews.
+tools/tiktok-sidecar/dist/** linguist-generated=true -diff
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
