@@ -58,6 +58,8 @@ export default function SubscriptionPage() {
   const [ref, setRef] = useState<Awaited<ReturnType<typeof api.getReferrals>> | null>(null);
   const [refCode, setRefCode] = useState('');
   const [refMsg, setRefMsg] = useState<string | null>(null);
+  const [awaitingPay, setAwaitingPay] = useState(false);
+  const [paidFlash, setPaidFlash] = useState(false);
   const active = subscription?.status === 'active';
   const currentPlan = ent?.plan.code ?? (active ? subscription?.plan_code ?? 'pro' : 'free');
 
@@ -68,6 +70,33 @@ export default function SubscriptionPage() {
     api.getTgStatus().then(setTg).catch(() => setTg(null));
     api.getReferrals().then(setRef).catch(() => setRef(null));
   }, [subscription?.status, subscription?.plan_code]);
+
+  // One-click pay follow-through: after the user returns from Telegram,
+  // poll the subscription every 5 s (Tribute webhook lands within seconds)
+  // and flip to the success banner on activation — no manual recheck.
+  useEffect(() => {
+    if (!awaitingPay) return;
+    if (active) {
+      setAwaitingPay(false);
+      setPaidFlash(true);
+      return;
+    }
+    const id = setInterval(() => {
+      refreshSubscription().catch(() => {});
+      api.getTgStatus().then(setTg).catch(() => {});
+    }, 5000);
+    const giveUp = setTimeout(() => setAwaitingPay(false), 3 * 60_000);
+    return () => {
+      clearInterval(id);
+      clearTimeout(giveUp);
+    };
+  }, [awaitingPay, active]);
+
+  useEffect(() => {
+    if (!paidFlash) return;
+    const hide = setTimeout(() => setPaidFlash(false), 30_000);
+    return () => clearTimeout(hide);
+  }, [paidFlash]);
 
   const earnLimit = ent?.entitlements.earn_limit_coins_month ?? null;
   const usedCoins = ent?.usage.coins ?? 0;
@@ -112,6 +141,7 @@ export default function SubscriptionPage() {
         await openUrl(r.bot_url);
       }
       setTg(await api.getTgStatus().catch(() => tg));
+      setAwaitingPay(true);
     });
 
   return (
@@ -208,10 +238,21 @@ export default function SubscriptionPage() {
               </>
             )}
           </div>
+          {paidFlash && (
+            <div className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-md px-3 py-2">
+              ✓ Оплата прошла — подписка <b>{ent?.plan.title ?? 'Pro'}</b> активна. Приятного стрима!
+            </div>
+          )}
+          {awaitingPay && !active && (
+            <div className="text-xs text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-md px-3 py-2 flex items-center gap-2">
+              <span className="animate-pulse">●</span> Ждём подтверждение оплаты из Telegram — как
+              только Tribute проведёт платёж, подписка включится сама (обычно до минуты).
+            </div>
+          )}
           <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <ShieldAlert size={12} /> Оплата откроется в браузере (ЮKassa). Смена плана при активной
-            подписке добавляет период нового плана к текущей дате — остаток дней старого плана не
-            пересчитывается.
+            <ShieldAlert size={12} /> Оплата — внутри Telegram (карты, СБП), проводит Tribute.
+            Подписка активируется автоматически — возвращаться и нажимать «проверить» не нужно.
+            Смена плана при активной подписке добавляет период нового плана к текущей дате.
           </p>
         </CardContent>
       </Card>
@@ -245,9 +286,9 @@ export default function SubscriptionPage() {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Оплата проходит через Telegram-бота (Tribute): карты и СБП. Сначала привяжите
-                Telegram-аккаунт — бот откроется по кнопке «Telegram» у плана, подтвердите
-                привязку и оплатите ссылкой из ответа бота.
+                Один раз привяжите Telegram — дальше оплата в один клик: кнопка «Оплатить» у плана
+                открывает Tribute прямо в Telegram (карты, СБП), подписка включается автоматически.
+                Привязка — по кнопке ниже или по той же кнопке оплаты.
               </p>
             )}
             {!tg?.bound && (
@@ -335,27 +376,31 @@ export default function SubscriptionPage() {
                 </ul>
                 {p.price_minor > 0 && (
                   <div className="flex flex-col gap-1.5">
-                    {providers?.yookassa !== false &&
+                    {providers?.tribute && (
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        title="Оплата картой или СБП внутри Telegram — подписка включится сама"
+                        onClick={() => payViaTelegram(p.code)()}
+                      >
+                        <Send size={13} />
+                        {tg?.bound
+                          ? isCurrent
+                            ? `Продлить — ${fmtPrice(p)}`
+                            : `Оплатить — ${fmtPrice(p)}`
+                          : 'Оплатить в Telegram'}
+                      </Button>
+                    )}
+                    {providers?.yookassa === true &&
                       (isCurrent ? (
                         <Button size="sm" variant="outline" disabled={busy} onClick={act(() => api.checkout(p.code))}>
                           Продлить {p.title}
                         </Button>
                       ) : (
-                        <Button size="sm" disabled={busy} onClick={act(() => api.checkout(p.code))}>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={act(() => api.checkout(p.code))}>
                           <CreditCard size={14} /> Выбрать {p.title}
                         </Button>
                       ))}
-                    {providers?.tribute && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        title="Оплата через Telegram-бота (карты, СБП)"
-                        onClick={() => payViaTelegram(p.code)()}
-                      >
-                        <Send size={13} /> Telegram
-                      </Button>
-                    )}
                   </div>
                 )}
               </CardContent>

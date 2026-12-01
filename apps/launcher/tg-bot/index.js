@@ -256,7 +256,7 @@ function subStatusText(data) {
     );
   }
   const pay = data?.payment_url
-    ? `Оплатить: <a href="${data.payment_url}">2400 ₽/мес</a>`
+    ? `Оплатить: <a href="${data.payment_url}">открыть Tribute</a>`
     : 'Оплатить можно из лаунчера: Подписка → Telegram.';
   return `Подписка не активна — ${pay}`;
 }
@@ -310,13 +310,13 @@ async function pay(chatId, from) {
     return send(
       chatId,
       `Подписка <b>${sub.plan_code}</b> уже активна до ${new Date(sub.current_period_end).toLocaleDateString('ru-RU')}. Продление добавит дни к текущему сроку.` +
-        (data.payment_url ? `\nПродлить: <a href="${data.payment_url}">2400 ₽/мес</a>` : '')
+        (data.payment_url ? `\nПродлить: <a href="${data.payment_url}">открыть Tribute</a>` : '')
     );
   }
   return send(
     chatId,
     data.payment_url
-      ? `Подписка chlauncher Pro — <b>2400 ₽/мес</b>.\nОплатить: <a href="${data.payment_url}">ссылка оплаты</a>\n\nПосле оплаты тариф активируется автоматически на этот Telegram.`
+      ? `Подписка chlauncher Pro — оплата картой или СБП в Telegram.\nОплатить: <a href="${data.payment_url}">ссылка оплаты</a>\n\nПосле оплаты тариф активируется автоматически на этот Telegram.`
       : 'Оплатить можно из лаунчера: Подписка → Telegram.'
   );
 }
