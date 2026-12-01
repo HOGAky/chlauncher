@@ -212,15 +212,28 @@ fn gifts_dir() -> Option<PathBuf> {
     dev.is_dir().then_some(dev)
 }
 
+/// Locates the gift catalog json. Single canonical file —
+/// `public/gifts.json` (vite `/gifts.json`, bundled `resources/gifts.json`).
+/// Legacy installs (≤1.0.2) carried a copy inside the icons dir, so the
+/// lookup order is: inside `gifts/` (legacy) → beside it (canonical).
+fn gifts_catalog_path() -> Option<PathBuf> {
+    let dir = gifts_dir()?;
+    let legacy = dir.join("gifts.json");
+    if legacy.is_file() {
+        return Some(legacy);
+    }
+    let beside = dir.parent()?.join("gifts.json");
+    beside.is_file().then_some(beside)
+}
+
 /// Cached name → icon-file index parsed once from `gifts.json`.
 fn gift_index() -> &'static HashMap<String, String> {
     static INDEX: OnceLock<HashMap<String, String>> = OnceLock::new();
     INDEX.get_or_init(|| {
         let mut m = HashMap::new();
-        let Some(dir) = gifts_dir() else {
+        let Some(path) = gifts_catalog_path() else {
             return m;
         };
-        let path = dir.join("gifts.json");
         let Ok(text) = std::fs::read_to_string(&path) else {
             return m;
         };
@@ -258,10 +271,10 @@ fn gift_coins(name: &str) -> i64 {
     static PRICES: OnceLock<HashMap<String, i64>> = OnceLock::new();
     let prices = PRICES.get_or_init(|| {
         let mut m = HashMap::new();
-        let Some(dir) = gifts_dir() else {
+        let Some(path) = gifts_catalog_path() else {
             return m;
         };
-        let Ok(text) = std::fs::read_to_string(dir.join("gifts.json")) else {
+        let Ok(text) = std::fs::read_to_string(&path) else {
             return m;
         };
         if let Ok(rows) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
@@ -651,10 +664,17 @@ async fn serve_gift(
     if !ok {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let Some(dir) = &st.gifts_dir else {
-        return StatusCode::NOT_FOUND.into_response();
+    let path = if is_catalog {
+        let Some(p) = gifts_catalog_path() else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        p
+    } else {
+        let Some(dir) = &st.gifts_dir else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        dir.join(&file)
     };
-    let path = dir.join(&file);
     let mime = if is_catalog {
         "application/json"
     } else {

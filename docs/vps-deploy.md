@@ -23,9 +23,13 @@ cd /opt/chlauncher && sudo -u chlauncher npm ci
 NODE_ENV=production
 SERVER_HOST=127.0.0.1
 SERVER_PORT=8787
+PUBLIC_BASE_URL=https://api.<домен>
 TRUST_PROXY=true                # за Cloudflare/nginx
+# TRUSTED_PROXY_CIDRS=...       # только если прокси не на loopback/Cloudflare
 JWT_SECRET=<openssl rand -hex 64>
 HWID_HASH_SECRET=<openssl rand -hex 64>
+OWNER_TG_IDS=<ваш numeric telegram id>  # обязательно в production
+ROBLOX_PLACE_ID=<PlaceId после паблиша Steal the Stream>
 CORS_ORIGINS=                   # launcher ходит без Origin — пусто ок
 STATIC_DIR=/opt/chlauncher/apps/server/static
 DATABASE_PATH=/opt/chlauncher/apps/server/data/chlauncher.db

@@ -12,6 +12,8 @@ Rust SDK (`packages/game-sdk`), тест-игра (`apps/mock-game`), TikTok-с�
 - ЛОВУШКА: `C:\Users\hoga8\bin\gcc.exe` — битый шим (запускается, но не
   производит .o) — cc-rs падает на `ar` с ".o: No such file". CC/AR уже
   запинены на `C:/w64devkit/bin/*` в `.cargo/config.toml` (`[env]`).
+  Пин таргет-суффиксирован (`CC_x86_64_pc_windows_gnu`) — голый `CC`/`AR`
+  протекал бы в MSVC-релиз в CI, где w64devkit нет.
 - ВАЖНО: `windres` (tauri-winres) ломается на препроцессинге, если
   `OUT_DIR` содержит пробелы. Поэтому собирать всегда с
   `CARGO_TARGET_DIR=D:\cargo-target\chlauncher`.
@@ -96,8 +98,6 @@ share|subscribe`, поля `vip|fan_level|is_moderator|is_superfan|gift_id|coins
   Кнопка «Импорт EFIR-конфига» на TimerPage. Тест:
   `EFIR_IMPORT=<путь к json> cargo test import_real_export -- --nocapture`.
 - Авторизованный WS (sessionid) требует env `WHITELIST_AUTHENTICATED_SESSION_ID_HOST` = хост активного `SignConfig.basePath` — сайдкар выставляет её сам (index.js); при любой ошибке session-auth сайдкар сбрасывает сессию и работает анонимно (не уходит в вечный retry).
-
-- Авторизованный WS (sessionid) требует env WHITELIST_AUTHENTICATED_SESSION_ID_HOST = хост активного SignConfig.basePath — сайдкар выставляет её сам (index.js); при любой ошибке session-auth сайдкар сбрасывает сессию и работает анонимно (не уходит в вечный retry).
 
 ## Автоконнект эфира
 

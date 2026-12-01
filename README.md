@@ -35,7 +35,8 @@ built-in event simulator.
   once per 7 days.
 
 Full details: [`docs/architecture.md`](docs/architecture.md),
-[`docs/protocol.md`](docs/protocol.md), [`docs/operations.md`](docs/operations.md).
+[`docs/protocol.md`](docs/protocol.md), [`docs/operations.md`](docs/operations.md),
+[`docs/voices.md`](docs/voices.md) (Piper/RVC/Silero/Gemini voices).
 
 ## Repository layout
 
@@ -53,6 +54,12 @@ Full details: [`docs/architecture.md`](docs/architecture.md),
 **Prerequisites:** Node ≥ 22.5 (built-in `node:sqlite`), Rust
 `stable-x86_64-pc-windows-gnu` (pinned via `rust-toolchain.toml`), a
 MinGW-w64 `bin` on `PATH` for `dlltool` (e.g. w64devkit), WebView2 runtime.
+
+Windows: двойной клик по `dev-start.cmd` поднимает всё сразу (бэкенд,
+vite+tauri, RVC-сервер если установлен). Скрипт сам выставляет
+`CARGO_TARGET_DIR` без пробелов (иначе `windres` падает на путях с
+пробелами) и ветку `stable-x86_64-pc-windows-gnu`. В PowerShell пиши
+`npm.cmd` вместо `npm` — политика сценариев блокирует `npm.ps1`.
 
 ```bash
 npm install                              # once — sets up workspaces

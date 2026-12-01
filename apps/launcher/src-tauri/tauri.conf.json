@@ -46,6 +46,7 @@
     "createUpdaterArtifacts": true,
     "resources": {
       "../../../tools/tiktok-sidecar/dist": "tiktok-sidecar",
+      "../public/gifts.json": "gifts.json",
       "../public/gifts": "gifts",
       "../public/widgets": "widgets",
       "../public/games": "games"
