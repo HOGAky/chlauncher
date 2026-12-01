@@ -50,7 +50,7 @@ desktop.ini
 *.swo
 dist-test/
 
-# ---- RVC voice server (��������� ��������� � ������ ������������) ----
+# ---- RVC voice server (полностью игнорируется в репозитории) ----
 tools/rvc-server/venv/
 tools/rvc-server/models/
 tools/rvc-server/*.log
@@ -61,7 +61,7 @@ apps/launcher/tg-admin-bot/bot.log*
 apps/launcher/tg-admin-bot/bot.pid
 apps/launcher/tg-admin-bot/.tg-offset
 tools/rvc-server/*-test*.wav
-# ����� �������� ����� � ���� � build.rs �������� ��� � �������.
+# Бандл сайдкара лежит в репо: build.rs копирует его в ресурсы.
 !tools/tiktok-sidecar/dist/
 !tools/tiktok-sidecar/dist/**
 *.whl
@@ -75,3 +75,13 @@ tools/rvc-server/*-test*.wav
 .tmp.driveupload/
 
 _logs*.txt
+
+# ---- Installed-launcher artifacts (never install into the repo root!) ----
+# NSIS drops these next to the installer target; if the launcher was
+# accidentally installed into the working copy, they must never be committed.
+/chlauncher.exe
+/uninstall.exe
+/games/
+/gifts/
+/widgets/
+/tiktok-sidecar/
