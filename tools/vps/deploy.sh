@@ -45,7 +45,12 @@ if [ ! -d .git ]; then
   git init -q
   git remote add origin "$(clone_url)"
   git fetch -q origin main
-  git checkout -qf -b main origin/main
+  # reset --hard (not checkout): every repo file already exists here as
+  # UNTRACKED from the archive install — plain checkout refuses to clobber
+  # them, reset rewrites everything in the target tree and leaves real
+  # untracked-only paths (.env, data/, static/, node_modules) untouched.
+  git symbolic-ref HEAD refs/heads/main 2>/dev/null || true
+  git reset -q --hard origin/main
 fi
 git remote set-url origin "$(clone_url)"
 
