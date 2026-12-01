@@ -53,6 +53,16 @@ done
 
 systemctl daemon-reload
 
+# /restart in the admin bot: the tgadmin unit runs as `chlauncher` with
+# NoNewPrivileges, so systemctl needs a narrow sudoers rule — restart of
+# the three own units only, passwordless, nothing else.
+SUDOERS=/etc/sudoers.d/chlauncher-tgadmin-restart
+cat > "$SUDOERS" <<'EOF'
+chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin
+EOF
+chmod 0440 "$SUDOERS"
+visudo -cf "$SUDOERS" >/dev/null || { echo "sudoers file invalid — removing" >&2; rm -f "$SUDOERS"; }
+
 systemctl enable --now chlauncher-server.service   || true
 systemctl enable --now chlauncher-tgbot.service    || true
 # Admin bot only starts when its env file exists (token + admin id).

@@ -44,6 +44,31 @@ import {
 } from '../subscriptions.js';
 import { hashPassword, generateTempPassword } from '../auth.js';
 import { withTx } from '../db.js';
+import { notifyOwner, esc } from '../notify.js';
+
+/**
+ * Owner notification for billing events — fire-and-forget, deliberately
+ * outside the transaction so a slow Telegram API never holds the write
+ * lock. No-op unless TG_ALERT_TOKEN/TG_ALERT_CHAT_ID are configured.
+ */
+function notifyPayment(db, log, { userId, tgId, headline, payload, planCode }) {
+  try {
+    const email =
+      db.prepare('SELECT email FROM users WHERE id = ?').get(userId)?.email || '?';
+    const bits = [planCode, payload?.period].filter(Boolean).join(' · ');
+    const price =
+      payload?.price != null ? ` — ${Math.round(payload.price / 100)}₽` : '';
+    const until = payload?.expires_at
+      ? `\nОплачено до: ${esc(new Date(payload.expires_at).toLocaleDateString('ru-RU'))}`
+      : '';
+    const text =
+      `${headline}${bits ? ` — <b>${esc(bits)}</b>` : ''}${price}\n` +
+      `Аккаунт: ${esc(email)}\nTG id: <code>${tgId ?? '—'}</code>${until}`;
+    void notifyOwner(text, log);
+  } catch (err) {
+    log?.warn?.({ err: String(err) }, 'notifyPayment failed');
+  }
+}
 
 /** Per-route rate cap for bot-shared-secret endpoints (60 req/min/IP). */
 const BOT_RL = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
@@ -290,6 +315,13 @@ export default async function tributeRoutes(app, { db, authenticate }) {
         event: name, externalId, telegramUserId: tgId,
         matchedUserId: userId, applied, payload,
       });
+      if (applied) {
+        notifyPayment(db, request.log, {
+          userId, tgId, planCode,
+          headline: name === 'new_subscription' ? '💰 Новая оплата' : '💰 Продление',
+          payload,
+        });
+      }
     } else if (name === 'cancelled_subscription') {
       if (!subscriptionMapped(subscriptionId)) {
         // A shop/other-product cancel must not cap our paid period.
@@ -312,6 +344,11 @@ export default async function tributeRoutes(app, { db, authenticate }) {
           event: name, externalId, telegramUserId: tgId,
           matchedUserId: userId, applied: true, payload,
         });
+      });
+      notifyPayment(db, request.log, {
+        userId, tgId, planCode: null,
+        headline: '⛔ Отмена автопродления',
+        payload,
       });
     } else {
       // Donations, physical orders, digital products — not our surface.
@@ -409,6 +446,15 @@ export async function tgRoutes(app, { db, authenticate }) {
       ).run(row.user_id, tgId, String(tgName || ''), nowIso());
       return replayUnmatched(db, tgId, row.user_id);
     });
+    if (applied > 0) {
+      const email =
+        db.prepare('SELECT email FROM users WHERE id = ?').get(row.user_id)?.email || '?';
+      void notifyOwner(
+        `🔗 Привязка TG — применено отложенных платёжных событий: <b>${applied}</b>\n` +
+          `Аккаунт: ${esc(email)}\nTG id: <code>${tgId}</code>`,
+        request.log
+      );
+    }
     const planCode = row.plan_code || 'pro';
     return {
       ok: true,
@@ -489,10 +535,11 @@ export async function tgRoutes(app, { db, authenticate }) {
 
   /**
    * POST /api/tg/grant — bot-side owner action: credit days to the
-   * account bound to a Telegram id (manual gifts/compensation — the
-   * "подписка по tg id" control surface). Same shared-secret auth as
-   * /bind; the bot itself gates the command by OWNER_TG_IDS.
-   * Body: {telegram_user_id, days, plan_code?} → updated subscription.
+   * account bound to a Telegram id — or directly by `email` for
+   * accounts without a TG binding (manual gifts/compensation).
+   * Same shared-secret auth as /bind; the bot itself gates the command
+   * by OWNER_TG_IDS.
+   * Body: {telegram_user_id | email, days, plan_code?} → updated subscription.
    */
   app.post('/grant', BOT_RL, async (request, reply) => {
     if (!config.tgBindSecret) {
@@ -503,34 +550,48 @@ export async function tgRoutes(app, { db, authenticate }) {
     }
     const {
       telegram_user_id: tgId,
+      email,
       days,
       plan_code: planCode,
       actor_telegram_user_id: actorTg,
     } = request.body || {};
     const nDays = Number(days);
-    if (!Number.isInteger(tgId) || !Number.isInteger(nDays) || nDays < 1 || nDays > 3660) {
+    const byEmail = typeof email === 'string' && email.includes('@');
+    if ((!Number.isInteger(tgId) && !byEmail) || !Number.isInteger(nDays) || nDays < 1 || nDays > 3660) {
       return reply.code(400).send({ error: 'INVALID_PAYLOAD' });
     }
     if (planCode && !findPlan(db, String(planCode))) {
       return reply.code(400).send({ error: 'UNKNOWN_PLAN' });
     }
-    const binding = db
-      .prepare('SELECT user_id FROM tg_bindings WHERE telegram_user_id = ?')
-      .get(tgId);
-    if (!binding) {
-      return reply.code(404).send({ error: 'NOT_BOUND' });
+    let targetUserId = null;
+    if (byEmail) {
+      const u = db
+        .prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE')
+        .get(String(email).trim());
+      if (!u) {
+        return reply.code(404).send({ error: 'USER_NOT_FOUND' });
+      }
+      targetUserId = u.id;
+    } else {
+      const binding = db
+        .prepare('SELECT user_id FROM tg_bindings WHERE telegram_user_id = ?')
+        .get(tgId);
+      if (!binding) {
+        return reply.code(404).send({ error: 'NOT_BOUND' });
+      }
+      targetUserId = binding.user_id;
     }
     const { subscription } = recordPayment(db, {
-      userId: binding.user_id,
+      userId: targetUserId,
       provider: 'tg_admin',
       externalId: null,
       days: nDays,
       planCode: planCode || null,
     });
-    writeAudit(db, tgAudit(db, actorTg, 'tg_grant', tgId, {
+    writeAudit(db, tgAudit(db, actorTg, 'tg_grant', byEmail ? email : tgId, {
       days: nDays,
       plan_code: planCode || 'pro',
-      target_user_id: binding.user_id,
+      target_user_id: targetUserId,
     }));
     request.log.info({ tgId, days: nDays }, 'subscription granted via tg bot');
     return { ok: true, subscription: subscriptionView(subscription) };

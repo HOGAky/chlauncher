@@ -180,6 +180,17 @@ export function loadConfig(env = process.env) {
      */
     tributePeriods: safeJson(env.TRIBUTE_PERIODS, {}),
     tgBindSecret: env.TG_BIND_SECRET || '',
+    /**
+     * Owner notifications (payment events etc.) — direct Bot API sends
+     * from the server, independent of the admin-bot process. Same env
+     * names as the watchdog: TG_ALERT_TOKEN (any bot token the owner
+     * has started — reuse the bind/admin bot) + TG_ALERT_CHAT_ID
+     * (owner's numeric Telegram id). Empty → notifications disabled.
+     * TG_API_BASE overrides the Bot API origin — tests only.
+     */
+    tgAlertToken: env.TG_ALERT_TOKEN || '',
+    tgAlertChatId: env.TG_ALERT_CHAT_ID || '',
+    tgApiBase: env.TG_API_BASE || 'https://api.telegram.org',
     /** Escape hatch for dev/tunnels: trust webhook sources other than the
      *  official YooKassa subnets (Basic-auth check still applies). */
     webhookSkipIpCheck: env.BILLING_WEBHOOK_SKIP_IP_CHECK === '1',

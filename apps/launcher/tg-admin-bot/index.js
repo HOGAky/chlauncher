@@ -168,6 +168,8 @@ const HELP =
   '/subs [стр] — список привязанных TG id (роль + подписка)\n' +
   '/status &lt;tg_id&gt; — карточка подписчика\n' +
   '/grant &lt;tg_id&gt; &lt;дни&gt; [план] — начислить подписку\n' +
+  '/grantmail &lt;email&gt; &lt;дни&gt; [план] — то же по email (без TG)\n' +
+  '/restart &lt;chlauncher-server|tgbot|tgadmin&gt; — рестарт сервиса\n' +
   '/revoke &lt;tg_id&gt; — отключить подписку\n' +
   '/role &lt;tg_id&gt; &lt;user|publisher|admin&gt; — выдать роль\n' +
   '/resetpass &lt;tg_id&gt; — выдать временный пароль\n' +
@@ -247,6 +249,50 @@ async function grant(chatId, tgId, days, plan) {
     chatId,
     `+${days} дн начислено TG <code>${tgId}</code>.\nПодписка: ${subLine(data.subscription)}`
   );
+}
+
+async function grantMail(chatId, email, days, plan) {
+  const { status, data } = await api('POST', '/api/tg/grant', {
+    email,
+    days,
+    ...(plan ? { plan_code: plan } : {}),
+  });
+  if (status !== 200) {
+    const msg =
+      data.error === 'USER_NOT_FOUND'
+        ? `Аккаунт <code>${esc(email)}</code> не найден.`
+        : data.error === 'UNKNOWN_PLAN'
+          ? `Неизвестный план. Есть: free, pro.`
+          : `Ошибка (${data.error || status}).`;
+    return send(chatId, msg);
+  }
+  return send(
+    chatId,
+    `+${days} дн начислено <code>${esc(email)}</code>.\nПодписка: ${subLine(data.subscription)}`
+  );
+}
+
+/** Whitelisted service restart — needs the sudoers rule from tools/vps/install.sh. */
+const RESTARTABLE = ['chlauncher-server', 'chlauncher-tgbot', 'chlauncher-tgadmin'];
+
+async function restartUnit(chatId, unit) {
+  if (!RESTARTABLE.includes(unit)) {
+    return send(
+      chatId,
+      `Использование: <code>/restart &lt;unit&gt;</code>\nДоступно: ${RESTARTABLE.join(', ')}`
+    );
+  }
+  console.log(`[tg-admin] /restart: ${unit}`);
+  try {
+    execSync(`sudo -n systemctl restart ${unit}`, { timeout: 30_000, stdio: 'pipe' });
+    return send(chatId, `✓ <code>${unit}</code> перезапущен. /check — проверить здоровье.`);
+  } catch (e) {
+    const err = (e.stderr || '').toString().trim();
+    const hint = err.includes('sudo')
+      ? '\n\nНет sudoers-правила — см. tools/vps/install.sh (блок tgadmin-restart).'
+      : '';
+    return send(chatId, `✗ Рестарт не удался: <code>${esc(err || e.message)}</code>${hint}`);
+  }
 }
 
 async function revoke(chatId, tgId) {
@@ -562,6 +608,21 @@ async function handleMessage(msg) {
       }
       return grant(chatId, tgId, days, plan);
     }
+    case '/grantmail': {
+      const email = String(args[0] || '');
+      const days = Number(args[1]);
+      const plan = args[2] ? String(args[2]) : undefined;
+      if (!email.includes('@') || !Number.isInteger(days) || days < 1 || days > 3660) {
+        return send(
+          chatId,
+          'Использование: <code>/grantmail &lt;email&gt; &lt;дни&gt; [план]</code>\n' +
+            'Для аккаунтов без привязанного Telegram.'
+        );
+      }
+      return grantMail(chatId, email, days, plan);
+    }
+    case '/restart':
+      return restartUnit(chatId, String(args[0] || ''));
     case '/revoke': {
       const tgId = Number(args[0]);
       if (!Number.isInteger(tgId)) {
@@ -616,6 +677,8 @@ async function main() {
       { command: 'subs', description: 'Привязанные TG id — роль + подписка' },
       { command: 'status', description: 'Карточка подписчика: /status <tg_id>' },
       { command: 'grant', description: 'Дни подписки: /grant <tg_id> <дни> [план]' },
+      { command: 'grantmail', description: 'Дни по email: /grantmail <email> <дни> [план]' },
+      { command: 'restart', description: 'Рестарт сервиса: /restart <unit>' },
       { command: 'revoke', description: 'Отключить подписку: /revoke <tg_id>' },
       { command: 'role', description: 'Роль: /role <tg_id> <user|publisher|admin>' },
       { command: 'resetpass', description: 'Временный пароль: /resetpass <tg_id>' },
