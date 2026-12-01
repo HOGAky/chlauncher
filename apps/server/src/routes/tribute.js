@@ -326,6 +326,7 @@ export default async function tributeRoutes(app, { db, authenticate }) {
     yookassa: !!(config.yookassaShopId && config.yookassaSecretKey),
     tribute: !!(config.tributeApiKey && config.tributeBotUrl),
     tribute_links: config.tributeProductLinks,
+    tribute_periods: config.tributePeriods,
   }));
 }
 

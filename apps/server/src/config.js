@@ -170,6 +170,15 @@ export function loadConfig(env = process.env) {
     ),
     tributeProductLinks: safeJson(env.TRIBUTE_PRODUCT_LINKS, {}),
     tributePlanMap: safeJson(env.TRIBUTE_PLAN_MAP, {}),
+    /**
+     * Period pricing for the Tribute subscription product, e.g.
+     *   TRIBUTE_PERIODS={"monthly":{"price_minor":245000,"days":30},
+     *                      "quarterly":{"price_minor":680000,"days":90},
+     *                      "yearly":{"price_minor":2940000,"days":365}}
+     * Displayed on the subscription page — the mini-app collects payment
+     * per period, this is informational.
+     */
+    tributePeriods: safeJson(env.TRIBUTE_PERIODS, {}),
     tgBindSecret: env.TG_BIND_SECRET || '',
     /** Escape hatch for dev/tunnels: trust webhook sources other than the
      *  official YooKassa subnets (Basic-auth check still applies). */

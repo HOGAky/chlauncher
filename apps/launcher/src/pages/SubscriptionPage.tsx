@@ -293,6 +293,30 @@ export default function SubscriptionPage() {
                     </span>
                   )}
                 </div>
+                {p.price_minor > 0 && providers?.tribute_periods && (
+                  <div className="flex flex-col gap-1">
+                    {(['quarterly', 'yearly'] as const).map((k) => {
+                      const per = providers.tribute_periods?.[k];
+                      if (!per) return null;
+                      const fullPrice = p.price_minor * (per.days / p.period_days);
+                      const discount =
+                        fullPrice > 0 ? Math.round((1 - per.price_minor / fullPrice) * 100) : 0;
+                      const rub = per.price_minor / 100;
+                      return (
+                        <div key={k} className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <span>
+                            или {rub % 1 === 0 ? rub : rub.toFixed(2)} ₽ / {per.days} дн
+                          </span>
+                          {discount > 0 && (
+                            <Badge variant="success" className="text-[10px] px-1 py-0">
+                              −{discount}%
+                            </Badge>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <ul className="flex flex-col gap-1.5">

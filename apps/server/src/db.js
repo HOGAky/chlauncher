@@ -248,7 +248,7 @@ const MIGRATIONS = [
       );
     `);
 
-    // Seed the default tiers — one paid plan ("просто"): Pro 2400₽/мес
+    // Seed the default tiers — one paid plan ("просто"): Pro 2450₽/мес
     // with every entitlement, Free as the no-subscription floor. Expert
     // stays in the table but inactive (legacy subscriptions keep working;
     // re-activate via the admin API if a second tier is ever wanted).
@@ -270,7 +270,7 @@ const MIGRATIONS = [
       mc_premium_plugins: false,
       interactive_games: ['patrick_cabbage', 'gif_constructor'],
     }), 1, 0);
-    seed.run('pro', 'Pro', 240000, JSON.stringify({
+    seed.run('pro', 'Pro', 245000, JSON.stringify({
       max_presets: 100,
       max_rules_per_preset: 200,
       max_media_triggers: 200,
@@ -716,6 +716,15 @@ const MIGRATIONS = [
       CREATE INDEX idx_payments_user ON payments(user_id);
       CREATE INDEX idx_device_events_user ON device_events(user_id);
     `);
+  },
+  // v21 → v22: Pro price follows the real Tribute rate (2450₽/мес — the
+  // product sells monthly/quarterly/yearly through one subscription).
+  // Only rows still carrying the previous seed price are touched, so an
+  // owner's custom pricing survives the update.
+  (db) => {
+    db.prepare(
+      "UPDATE plans SET price_minor = 245000 WHERE code = 'pro' AND price_minor = 240000"
+    ).run();
   },
 ];
 

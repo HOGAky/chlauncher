@@ -140,6 +140,8 @@ export interface BillingProviders {
   yookassa: boolean;
   tribute: boolean;
   tribute_links: Record<string, string>;
+  /** Period pricing of the Tribute product (informational). */
+  tribute_periods?: Record<string, { price_minor: number; days: number }>;
 }
 export const getBillingProviders = () => cmd<BillingProviders>('billing_providers');
 

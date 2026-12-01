@@ -65,9 +65,9 @@ test('GET /api/plans is public and returns seeded tiers', async () => {
   assert.equal(free.price_minor, 0);
   assert.equal(free.entitlements.tts, false);
   assert.equal(free.entitlements.earn_limit_coins_month, 5000);
-  // Single paid tier (owner decision): Pro = 2400₽/мес, all-inclusive.
+  // Single paid tier (owner decision): Pro = 2450₽/мес, all-inclusive.
   const pro = res.json().plans[1];
-  assert.equal(pro.price_minor, 240000);
+  assert.equal(pro.price_minor, 245000);
   assert.equal(pro.entitlements.mc_premium_plugins, true);
 });
 
