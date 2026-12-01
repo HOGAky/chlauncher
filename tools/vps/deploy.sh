@@ -37,6 +37,10 @@ clone_url() {
 say() { echo "[deploy] $*"; }
 
 [ "$(id -u)" = "0" ] || { echo "run as root" >&2; exit 1; }
+# The tree is owned by the service user but git runs as root — mark the
+# path safe once instead of fighting "dubious ownership" on every command.
+git config --global --get-all safe.directory 2>/dev/null | grep -qx "$APP_DIR" \
+  || git config --global --add safe.directory "$APP_DIR"
 cd "$APP_DIR"
 
 # ---------------------------------------------------------------- git checkout
