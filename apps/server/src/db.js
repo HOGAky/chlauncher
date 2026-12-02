@@ -281,7 +281,7 @@ const MIGRATIONS = [
       earn_limit_coins_month: null,
       paid_games: true,
       mc_premium_plugins: true,
-      interactive_games: ['patrick_cabbage', 'gif_constructor'],
+      interactive_games: ['patrick_cabbage', 'gif_constructor', 'ring_escape'],
     }), 1, 1);
     seed.run('expert', 'Expert', 59900, JSON.stringify({
       max_presets: 100,
@@ -294,7 +294,7 @@ const MIGRATIONS = [
       earn_limit_coins_month: null,
       paid_games: true,
       mc_premium_plugins: true,
-      interactive_games: ['patrick_cabbage', 'gif_constructor'],
+      interactive_games: ['patrick_cabbage', 'gif_constructor', 'ring_escape'],
     }), 0, 2);
   },
   // v6 → v7: Minecraft plugin catalog (parity spec §9.4). Rows are
@@ -725,6 +725,24 @@ const MIGRATIONS = [
     db.prepare(
       "UPDATE plans SET price_minor = 245000 WHERE code = 'pro' AND price_minor = 240000"
     ).run();
+  },
+  // v22 → v23: the bundled ring_escape game joins the paid interactive
+  // catalogue. Free stays without it; the union is idempotent for plans
+  // already reseeded or manually patched by the owner.
+  (db) => {
+    const rows = db
+      .prepare("SELECT code, entitlements FROM plans WHERE code IN ('pro', 'expert')")
+      .all();
+    const upd = db.prepare('UPDATE plans SET entitlements = ? WHERE code = ?');
+    for (const r of rows) {
+      let ent;
+      try { ent = JSON.parse(r.entitlements || '{}'); } catch { continue; }
+      const list = Array.isArray(ent.interactive_games) ? ent.interactive_games : [];
+      if (list.includes('ring_escape')) continue;
+      list.push('ring_escape');
+      ent.interactive_games = list;
+      upd.run(JSON.stringify(ent), r.code);
+    }
   },
 ];
 

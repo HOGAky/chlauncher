@@ -1,0 +1,102 @@
+{
+  "id": "ring_escape",
+  "title": "Побег из колец",
+  "desc": "Вертикальная (9:16) аркада-магнит: неоновые кольца, музыкальные отскоки, перехват шара аватаркой зрителя и рост шара от цены подарка.",
+  "icon": "icon.svg",
+  "window": {
+    "w": 450,
+    "h": 800
+  },
+  "round_sec": 0,
+  "volume": 0.7,
+  "afk": true,
+  "antiflood": {
+    "max_per_sec": 18,
+    "per_user_per_min": 36,
+    "queue_cap": 420
+  },
+  "rules": [
+    {
+      "event": "like",
+      "match": {},
+      "action": { "type": "boost" },
+      "cooldownMs": 400,
+      "priority": "low"
+    },
+    {
+      "event": "follow",
+      "match": {},
+      "action": { "type": "spawn_ball" },
+      "cooldownMs": 2500,
+      "priority": "low"
+    },
+    {
+      "event": "share",
+      "match": {},
+      "action": { "type": "spawn_ball" },
+      "cooldownMs": 2500,
+      "priority": "low"
+    },
+    {
+      "event": "subscribe",
+      "match": {},
+      "action": { "type": "spawn_ball" },
+      "cooldownMs": 2500,
+      "priority": "low"
+    },
+    {
+      "event": "comment",
+      "match": { "contains": ["шар", "go", "гол", "вперёд"] },
+      "action": { "type": "boost" },
+      "cooldownMs": 1500,
+      "priority": "low"
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Rose", "TikTok", "GG", "Ice cream"] },
+      "action": { "type": "spawn_ball" }
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Heart Me", "Finger Heart", "Perfume"] },
+      "action": { "type": "widen_gap" },
+      "cooldownMs": 3000
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Doughnut", "Hand Heart", "Cap"] },
+      "action": { "type": "spawn_multi", "count": 5 },
+      "cooldownMs": 2000
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Chili", "Banana Peel"] },
+      "action": { "type": "add_ring" },
+      "cooldownMs": 1200
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Ice Cube", "Snowfall", "Snow Rabbit", "Corgi"] },
+      "action": { "type": "freeze" },
+      "cooldownMs": 4000
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Money Gun", "Fan", "Drums"] },
+      "action": { "type": "giant_ball" },
+      "cooldownMs": 2500
+    },
+    {
+      "event": "gift",
+      "match": { "names": ["Galaxy", "Crown", "Lion", "TikTok Universe", "Whale Diving"] },
+      "action": { "type": "laser" },
+      "cooldownMs": 4000
+    },
+    {
+      "event": "gift",
+      "match": { "min_coins": 1 },
+      "action": { "type": "gift_default" },
+      "priority": "low"
+    }
+  ]
+}

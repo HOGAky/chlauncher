@@ -73,3 +73,39 @@ test('fresh seed: pro is 245000 with every entitlement', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('v23: pro and expert gain ring_escape, free does not', () => {
+  const { dir, file } = freshDb();
+  try {
+    const db = reopen(file, 22, (d) => {
+      const rows = d.prepare("SELECT code, entitlements FROM plans WHERE code IN ('pro','expert')").all();
+      const upd = d.prepare('UPDATE plans SET entitlements = ? WHERE code = ?');
+      for (const row of rows) {
+        const ent = JSON.parse(row.entitlements);
+        ent.interactive_games = ent.interactive_games.filter((g) => g !== 'ring_escape');
+        upd.run(JSON.stringify(ent), row.code);
+      }
+    });
+    for (const code of ['pro', 'expert']) {
+      const row = db.prepare('SELECT entitlements FROM plans WHERE code = ?').get(code);
+      const ent = JSON.parse(row.entitlements);
+      assert.ok(ent.interactive_games.includes('ring_escape'), `${code} unlocked ring_escape`);
+    }
+    const free = db.prepare("SELECT entitlements FROM plans WHERE code = 'free'").get();
+    assert.ok(!JSON.parse(free.entitlements).interactive_games.includes('ring_escape'));
+    db.close();
+
+    const again = openDatabase(file);
+    const pro = JSON.parse(
+      again.prepare("SELECT entitlements FROM plans WHERE code = 'pro'").get().entitlements
+    );
+    assert.equal(
+      pro.interactive_games.filter((g) => g === 'ring_escape').length,
+      1,
+      'second migrate pass does not duplicate the game'
+    );
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
