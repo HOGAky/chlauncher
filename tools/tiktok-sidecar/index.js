@@ -362,6 +362,15 @@ const createConnection = () => {
   });
   // Subscriptions arrive as subNotify (there is no WebcastEvent.SUBSCRIBE).
   conn.on(WebcastEvent.SUB_NOTIFY, (d) => ev('subscribe', d, 'subscribed'));
+  // Room viewer totals — throttled: ROOM_USER can fire many times a
+  // second on busy streams and the stats only need a minute-grain value.
+  let viewersSentAt = 0;
+  conn.on(WebcastEvent.ROOM_USER, (d) => {
+    const now = Date.now();
+    if (now - viewersSentAt < 10_000) return;
+    viewersSentAt = now;
+    out({ type: 'viewers', count: Number(d?.total) || 0, total_users: Number(d?.totalUser) || 0 });
+  });
 
   return conn;
 };

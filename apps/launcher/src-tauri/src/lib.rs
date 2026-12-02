@@ -42,6 +42,7 @@ pub mod roblox_bridge;
 pub mod scheduler;
 pub mod secrets;
 pub mod settings;
+pub mod stream_stats;
 pub mod subathon;
 pub mod timed;
 pub mod tts;
@@ -242,6 +243,9 @@ pub fn run() {
             // Viewer points + !buy shop — balances persist to
             // <data>/points.json, purchases inject `shop` events.
             let points = points::ViewerPoints::new(settings.clone(), raw_tx.clone(), &data_dir);
+            // Stream session statistics («Рост эфира») — per-minute counters
+            // persisted to <data>/stream_stats/, powers the «Статистика» page.
+            let stream_stats = stream_stats::StreamStats::new(&data_dir);
             {
                 let pts = points.clone();
                 tauri::async_runtime::spawn(async move {
@@ -308,6 +312,23 @@ pub fn run() {
                 raw_tx.clone(),
                 app.handle().clone(),
             ));
+            // Viewer-count bridge: the sidecar's ROOM_USER atomic is read
+            // every 30 s into the stats minute buckets (no direct coupling
+            // between integrations and stats).
+            {
+                let st = stream_stats.clone();
+                let vw = integrations.tiktok_viewers.clone();
+                tauri::async_runtime::spawn(async move {
+                    let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+                    loop {
+                        tick.tick().await;
+                        let n = vw.load(std::sync::atomic::Ordering::SeqCst);
+                        if n > 0 {
+                            st.set_viewers(n as u32).await;
+                        }
+                    }
+                });
+            }
 
             // One shared cell: `play_game` writes it, the mapper reads it.
             let active_game_slug = Arc::new(Mutex::new(None));
@@ -434,6 +455,7 @@ pub fn run() {
                 hype: hype.clone(),
                 points: points.clone(),
                 games: builtin.clone(),
+                stats: stream_stats.clone(),
                 mc: mc.clone(),
                 adapter_key: adapter_key.clone(),
                 overlay_token: overlay_token.clone(),
@@ -459,6 +481,8 @@ pub fn run() {
                     queue.clone(),
                     hype.clone(),
                     points.clone(),
+                    stream_stats.clone(),
+                    builtin.clone(),
                     game_events.clone(),
                     raw_stream_tx.clone(),
                 ));
@@ -692,6 +716,8 @@ pub fn run() {
             commands::game_cfg,
             commands::game_set_cfg,
             commands::game_results,
+            commands::stream_stats_list,
+            commands::stream_stats_get,
             commands::pack_manifest,
             commands::pack_admin_list,
             commands::save_pack_manifest,
@@ -994,6 +1020,8 @@ async fn mapper_loop(
     queue: Arc<queue::ViewerQueue>,
     hype: Arc<hype::HypeTracker>,
     points: Arc<points::ViewerPoints>,
+    stats: Arc<stream_stats::StreamStats>,
+    games: Arc<builtin_games::BuiltinGames>,
     game_events: broadcast::Sender<RawStreamEvent>,
     raw_stream: broadcast::Sender<RawStreamEvent>,
 ) {
@@ -1023,6 +1051,14 @@ async fn mapper_loop(
         queue.note_raw(&raw).await;
         hype.note_raw(&raw).await;
         points.note_raw(&raw).await;
+        // Per-minute stream statistics — tagged with the running game so
+        // the «Статистика» page can answer «какая игра даёт монеты».
+        let active_game = games
+            .status()
+            .active
+            .filter(|s| s.status == "running")
+            .map(|s| s.game_id);
+        stats.note_raw(&raw, active_game).await;
         let slug = active_slug
             .lock()
             .await

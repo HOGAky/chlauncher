@@ -76,6 +76,8 @@ pub struct AppState {
     pub points: Arc<crate::points::ViewerPoints>,
     /// Built-in interactive games — session registry + results ledger.
     pub games: Arc<crate::builtin_games::BuiltinGames>,
+    /// Per-minute stream statistics («Статистика» page).
+    pub stats: Arc<crate::stream_stats::StreamStats>,
     /// Managed Paper server lifecycle (§9).
     pub mc: Arc<crate::minecraft::MinecraftManager>,
     /// Shared adapter key for `hello_adapter` validation (§10.1).
@@ -782,6 +784,24 @@ pub async fn game_set_cfg(
 #[tauri::command]
 pub async fn game_results(state: State<'_, AppState>) -> Result<Value, String> {
     Ok(crate::builtin_games::results_view(&state.games))
+}
+
+/// List of stream sessions for the «Статистика» page — newest first,
+/// including the still-open one (marked live).
+#[tauri::command]
+pub async fn stream_stats_list(state: State<'_, AppState>) -> Result<Value, String> {
+    Ok(json!(state.stats.list().await))
+}
+
+/// One session in full + per-game summary. The id is validated strictly —
+/// it becomes a file path inside stream_stats/.
+#[tauri::command]
+pub async fn stream_stats_get(id: String, state: State<'_, AppState>) -> Result<Value, String> {
+    if !crate::stream_stats::valid_session_id(&id) {
+        return Err("INVALID_ID".into());
+    }
+    let (session, games) = state.stats.get(&id).await.ok_or("NOT_FOUND")?;
+    Ok(json!({ "session": session, "games": games }))
 }
 
 /// Effective manifest of a pack for the library's manifest editor —

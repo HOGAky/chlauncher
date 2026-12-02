@@ -30,7 +30,7 @@ use tokio::sync::{mpsc, Mutex};
 use tokio::task::JoinHandle;
 
 use crate::types::{now_ms, IntegrationStatus, RawStreamEvent};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
 /// Tauri event emitted whenever an integration's status changes.
 pub const STATUS_EVENT: &str = "integration-status";
@@ -42,6 +42,9 @@ pub struct IntegrationManager {
     /// Unix seconds of the last sidecar heartbeat (ping) or event — the UI
     /// shows "связь жива N сек назад" and offers a reconnect when stale.
     tiktok_last_activity: Arc<Mutex<Option<i64>>>,
+    /// Последнее известное число зрителей комнаты (ROOM_USER сайдкара,
+    /// throttle 10 с). 0 = данных нет. Читает статистика эфира.
+    pub tiktok_viewers: Arc<AtomicI64>,
     tiktok_task: Mutex<Option<JoinHandle<()>>>,
     pub da_status: Arc<Mutex<IntegrationStatus>>,
     da_task: Mutex<Option<JoinHandle<()>>>,
@@ -67,6 +70,7 @@ impl IntegrationManager {
             tiktok_status: Arc::new(Mutex::new(IntegrationStatus::Disconnected)),
             tiktok_username: Arc::new(Mutex::new(None)),
             tiktok_last_activity: Arc::new(Mutex::new(None)),
+            tiktok_viewers: Arc::new(AtomicI64::new(0)),
             tiktok_task: Mutex::new(None),
             da_status: Arc::new(Mutex::new(IntegrationStatus::Disconnected)),
             da_task: Mutex::new(None),
@@ -138,6 +142,7 @@ impl IntegrationManager {
         let raw_tx = self.raw_tx.clone();
         let last_activity = self.tiktok_last_activity.clone();
         let pending_bind = self.pending_bind.clone();
+        let viewers = self.tiktok_viewers.clone();
         let handle = tokio::spawn(async move {
             run_tiktok(
                 username,
@@ -147,6 +152,7 @@ impl IntegrationManager {
                 bootstrap,
                 last_activity,
                 pending_bind,
+                viewers,
             )
             .await;
         });
@@ -161,6 +167,7 @@ impl IntegrationManager {
             h.abort();
         }
         *self.tiktok_last_activity.lock().await = None;
+        self.tiktok_viewers.store(0, Ordering::SeqCst);
         self.set_status("tiktok", IntegrationStatus::Disconnected)
             .await;
     }
@@ -205,6 +212,7 @@ impl IntegrationManager {
             "tiktok": *self.tiktok_status.lock().await,
             "tiktok_username": *self.tiktok_username.lock().await,
             "tiktok_last_activity": *self.tiktok_last_activity.lock().await,
+            "tiktok_viewers": self.tiktok_viewers.load(Ordering::SeqCst),
             "donationalerts": *self.da_status.lock().await,
         })
     }
@@ -438,6 +446,7 @@ fn node_bin(sidecar: &std::path::Path) -> Option<String> {
 
 /// Runs one TikTok sidecar session: spawn → read NDJSON lines → push
 /// events/status. Returns a human-readable error on setup/connect failure.
+#[allow(clippy::too_many_arguments)]
 async fn run_tiktok(
     username: String,
     raw_tx: mpsc::Sender<RawStreamEvent>,
@@ -446,6 +455,7 @@ async fn run_tiktok(
     bootstrap: Option<SidecarBootstrap>,
     last_activity: Arc<Mutex<Option<i64>>>,
     pending_bind: Arc<Mutex<Option<(String, String)>>>,
+    viewers: Arc<AtomicI64>,
 ) {
     let unix_now = || {
         std::time::SystemTime::now()
@@ -587,6 +597,13 @@ async fn run_tiktok(
                         );
                     }
                 }
+            }
+            "viewers" => {
+                // ROOM_USER totals — минутная детализация статистике не
+                // нужна, сайдкар уже троттлит до раза в 10 с.
+                touch(&last_activity).await;
+                let n = v["count"].as_i64().unwrap_or(0);
+                viewers.store(n.max(0), Ordering::SeqCst);
             }
             "status" => {
                 // Unknown status strings (e.g. "sign_proxy") are
