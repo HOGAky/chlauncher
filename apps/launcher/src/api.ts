@@ -834,6 +834,12 @@ export const gameSetCfg = (gameId: string, cfg: BuiltinGameCfg) =>
   cmd<{ cfg: BuiltinGameCfg }>('game_set_cfg', { gameId, cfg });
 export const gameResults = () => cmd<{ results: GameResult[] }>('game_results');
 
+// --- Stream session statistics («Рост эфира») --------------------------------
+export const streamStatsList = () =>
+  cmd<import('./types').StreamSessionRow[]>('stream_stats_list');
+export const streamStatsGet = (id: string) =>
+  cmd<import('./types').StreamStatsDetail>('stream_stats_get', { id });
+
 /** Effective manifest of a pack — the manifest editor's starting point. */
 export const packManifest = (gameId: string) =>
   cmd<{

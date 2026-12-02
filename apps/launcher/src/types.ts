@@ -1034,3 +1034,53 @@ export interface EfirCardSession {
   cards: EfirSlot[]; deadline: number; phase: string; index: number | null;
 }
 export interface EfirTimerStatus { state: EfirTimerState; cfg: EfirTimerCfg; card?: EfirCardSession | null; }
+
+// --- Stream session statistics («Статистика» page) -------------------------
+export interface StreamSessionRow {
+  id: string;
+  started_ms: number;
+  ended_ms: number;
+  sources: string[];
+  minutes: number;
+  coins: number;
+  comments: number;
+  likes: number;
+  unique_viewers: number;
+  live: boolean;
+}
+export interface MinuteBucket {
+  t: number;
+  comments: number;
+  likes: number;
+  gifts: number;
+  coins: number;
+  follows: number;
+  shares: number;
+  joins: number;
+  subs: number;
+  chatters: number;
+  viewers?: number | null;
+  game?: string | null;
+}
+export interface StreamSession {
+  id: string;
+  started_ms: number;
+  ended_ms: number;
+  sources: string[];
+  minutes: MinuteBucket[];
+  unique_viewers: number;
+  top_gifters: { user: string; unique_id: string; coins: number }[];
+}
+export interface GameSummary {
+  game: string;
+  minutes: number;
+  coins: number;
+  comments: number;
+  coins_per_hour: number;
+  comments_per_min: number;
+  avg_viewers?: number | null;
+}
+export interface StreamStatsDetail {
+  session: StreamSession;
+  games: GameSummary[];
+}

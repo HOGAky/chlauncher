@@ -4,7 +4,7 @@
  * Pages: Library, Subscription, Integrations, Trigger mapper, Simulator.
  */
 import React, { Suspense, lazy, useState } from 'react';
-import { Gamepad2, CreditCard, Radio, SlidersHorizontal, FlaskConical, Wrench, FolderOpen, MonitorPlay, Mic, Dices, Blocks, Timer, LifeBuoy, LayoutGrid, Joystick } from 'lucide-react';
+import { Gamepad2, CreditCard, Radio, SlidersHorizontal, FlaskConical, Wrench, FolderOpen, MonitorPlay, Mic, Dices, Blocks, Timer, LifeBuoy, LayoutGrid, Joystick, BarChart3 } from 'lucide-react';
 import { cn, useVisibleInterval } from '../lib/utils';
 import * as api from '../api';
 import type { EntitlementsResponse } from '../types';
@@ -26,8 +26,9 @@ const SpinnerPage = lazy(() => import('../pages/SpinnerPage'));
 const MinecraftPage = lazy(() => import('../pages/MinecraftPage'));
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const SupportPage = lazy(() => import('../pages/SupportPage'));
+const HistoryPage = lazy(() => import('../pages/HistoryPage'));
 
-type Page = 'library' | 'subscription' | 'integrations' | 'mapper' | 'overlays' | 'widgets' | 'games' | 'timer' | 'tts' | 'spinner' | 'media' | 'minecraft' | 'simulator' | 'support' | 'admin';
+type Page = 'library' | 'subscription' | 'integrations' | 'mapper' | 'overlays' | 'widgets' | 'history' | 'games' | 'timer' | 'tts' | 'spinner' | 'media' | 'minecraft' | 'simulator' | 'support' | 'admin';
 
 type NavItem = { id: Page; label: string; icon: React.ReactNode };
 type NavSection = { title: string; items: NavItem[] };
@@ -48,6 +49,7 @@ const NAV: NavSection[] = [
       { id: 'mapper', label: 'Маппер триггеров', icon: <SlidersHorizontal size={16} /> },
       { id: 'overlays', label: 'Оверлеи', icon: <MonitorPlay size={16} /> },
       { id: 'widgets', label: 'Виджеты', icon: <LayoutGrid size={16} /> },
+      { id: 'history', label: 'Статистика', icon: <BarChart3 size={16} /> },
       { id: 'timer', label: 'Таймер', icon: <Timer size={16} /> },
       { id: 'tts', label: 'TTS', icon: <Mic size={16} /> },
       { id: 'spinner', label: 'Спиннер', icon: <Dices size={16} /> },
@@ -125,6 +127,7 @@ export default function MainScreen() {
             {page === 'mapper' && <MapperPage />}
             {page === 'overlays' && <OverlaysPage />}
             {page === 'widgets' && <WidgetsPage />}
+            {page === 'history' && <HistoryPage />}
             {page === 'games' && <GamesPage />}
             {page === 'timer' && <TimerPage />}
             {page === 'tts' && <TtsPage />}
