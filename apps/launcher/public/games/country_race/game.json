@@ -1,0 +1,23 @@
+{
+  "id": "country_race",
+  "title": "Гонка стран",
+  "desc": "Вертикальная (9:16) гонка шариков-флагов: пиши страну в чат — твой шарик на старте, лайки толкают, подарки дают ускорение, щит и бомбы.",
+  "icon": "icon.svg",
+  "window": { "w": 450, "h": 800 },
+  "round_sec": 0,
+  "volume": 0.7,
+  "afk": true,
+  "antiflood": { "max_per_sec": 20, "per_user_per_min": 40, "queue_cap": 500 },
+  "rules": [
+    { "event": "comment", "match": {}, "action": { "type": "join" }, "perUserCdMs": 3000, "priority": "low" },
+    { "event": "like", "match": {}, "action": { "type": "push" }, "cooldownMs": 150, "priority": "low" },
+    { "event": "follow", "match": {}, "action": { "type": "boost" }, "perUserCdMs": 10000, "priority": "low" },
+    { "event": "share", "match": {}, "action": { "type": "boost" }, "perUserCdMs": 10000, "priority": "low" },
+    { "event": "gift", "match": { "names": ["Rose", "TikTok", "GG", "Ice cream"] }, "action": { "type": "boost" } },
+    { "event": "gift", "match": { "names": ["Heart Me", "Finger Heart", "Perfume"] }, "action": { "type": "shield" } },
+    { "event": "gift", "match": { "names": ["Doughnut", "Hand Heart", "Cap"] }, "action": { "type": "jump" }, "cooldownMs": 1500 },
+    { "event": "gift", "match": { "names": ["Money Gun", "Fan", "Drums", "Corgi"] }, "action": { "type": "bomb" }, "cooldownMs": 2500 },
+    { "event": "gift", "match": { "names": ["Galaxy", "Crown", "Lion", "TikTok Universe", "Whale Diving"] }, "action": { "type": "slow_all" }, "cooldownMs": 4000 },
+    { "event": "gift", "match": { "min_coins": 1 }, "action": { "type": "gift_default" }, "priority": "low" }
+  ]
+}
