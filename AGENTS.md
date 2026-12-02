@@ -309,6 +309,23 @@ share|subscribe`, поля `vip|fan_level|is_moderator|is_superfan|gift_id|coins
 - НЕ редактировать settings.json через PowerShell `Set-Content -Encoding UTF8`
   (PS5.1 пишет BOM). Править через python `encoding='utf-8'` или [IO.File]::WriteAllText.
 
+## VPS-операции (89.125.73.195, api.shbln.xyz)
+
+- SSH: `ssh -i ~/.ssh/chl_vps root@89.125.73.195` (ключ в `~/.ssh/chl_vps`).
+- ЛОВУШКА: при включённом PlanetVPN порт 22 фильтруется на маршруте —
+  ssh виснет в таймаут, при этом HTTPS (443) и ping работают, что выглядит
+  как fail2ban, но им не является. Перед серверными операциями отключать
+  VPN (или диагностировать сразу: `Test-NetConnection <ip> -Port 22`).
+- Деплой: `bash /opt/chlauncher/tools/vps/deploy.sh` на VPS — самодостаточен
+  (git reset на origin/main + npm ci + синк sudoers админ-бота +
+  воскрешение cleanup/backup/watchdog oneshot-юнитов + health-check с
+  откатом). Shell-скрипты коммитить только с exec-битом
+  (`git update-index --chmod=+x`) — Windows git его не ставит, и юниты
+  падают с 203/EXEC Permission denied.
+- Админ-бот (tgadmin) работает под `ProtectSystem=strict` — его `/cmd`
+  НЕ может писать на диск (Read-only file system), деплой через бота
+  невозможен by design.
+
 ## Git и процесс разработки
 
 - НИКОГДА не добавлять `Co-Authored-By`, `Generated with [Devin]` и любые
