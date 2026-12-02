@@ -55,10 +55,13 @@ systemctl daemon-reload
 
 # /restart in the admin bot: the tgadmin unit runs as `chlauncher` with
 # NoNewPrivileges, so systemctl needs a narrow sudoers rule — restart of
-# the three own units only, passwordless, nothing else.
+# the three own units, starting the oneshot maintenance units, and the
+# cleanup script itself (journald vacuum / apt clean need root). The bot
+# is the owner's root-equivalent control surface by design (/cmd exists),
+# the rules below just keep the common paths passwordless and auditable.
 SUDOERS=/etc/sudoers.d/chlauncher-tgadmin-restart
 cat > "$SUDOERS" <<'EOF'
-chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin
+chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin, /usr/bin/systemctl start chlauncher-cleanup.service, /usr/bin/systemctl start chlauncher-backup.service, /usr/bin/systemctl start chlauncher-watchdog.service, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh *, /opt/chlauncher/tools/backup-db.sh, /usr/bin/journalctl --vacuum-time=*, /usr/bin/apt-get clean, /usr/bin/apt-get autoremove -y
 EOF
 chmod 0440 "$SUDOERS"
 visudo -cf "$SUDOERS" >/dev/null || { echo "sudoers file invalid — removing" >&2; rm -f "$SUDOERS"; }

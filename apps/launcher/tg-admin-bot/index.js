@@ -174,6 +174,8 @@ const HELP =
   '/role &lt;tg_id&gt; &lt;user|publisher|admin&gt; — выдать роль\n' +
   '/resetpass &lt;tg_id&gt; — выдать временный пароль\n' +
   '/audit [n] — последние действия (аудит-журнал)\n' +
+  '/cleanup [all|db|tmp|logs|apt|core] — очистка мусора на сервере\n' +
+  '/disk — что занимает место (df + топ каталогов)\n' +
   '/check — проверка здоровья (API, память, диск, bind-бот)\n' +
   '/cmd [-t сек] &lt;команда&gt; — выполнить shell-команду на хосте\n' +
   '    <i>вывод: exit-код + хвост stdout/stderr; ' +
@@ -432,6 +434,63 @@ function runCmd(chatId, raw) {
   );
 }
 
+/**
+ * /cleanup [all|db|tmp|logs|apt|core] — junk cleanup on the host.
+ * The script lives in tools/vps/chlauncher-cleanup.sh; root-only sections
+ * (journald vacuum, apt cache) go through the narrow sudoers rule — the
+ * bot itself never runs as root.
+ */
+const CLEANUP_SCRIPT = '/opt/chlauncher/tools/vps/chlauncher-cleanup.sh';
+const CLEANUP_SECTIONS = ['all', 'db', 'tmp', 'logs', 'apt', 'core'];
+
+async function cleanup(chatId, sectionArg) {
+  const section = String(sectionArg || 'all').toLowerCase();
+  if (!CLEANUP_SECTIONS.includes(section)) {
+    return send(
+      chatId,
+      'Использование: <code>/cleanup [секция]</code>\n' +
+        'Секции: <code>all</code> (по умолчанию), <code>db</code> — SQLite WAL + optimize, ' +
+        '<code>tmp</code> — старые .part/.tmp загрузки, <code>logs</code> — journald старше 14 дн, ' +
+        '<code>apt</code> — кэш пакетов, <code>core</code> — core-дампы.'
+    );
+  }
+  console.log(`[tg-admin] /cleanup: ${section}`);
+  await send(chatId, `🧹 Очистка (<code>${section}</code>) запущена…`);
+  exec(
+    `sudo -n ${CLEANUP_SCRIPT} ${section}`,
+    { timeout: 300_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 },
+    (err, stdout, stderr) => {
+      let out = `${stdout || ''}${stderr ? `\n[stderr]\n${stderr}` : ''}`.trim();
+      if (!out) out = '(нет вывода)';
+      if (out.length > CMD_OUT_LIMIT) out = `…(обрезано)\n` + out.slice(-CMD_OUT_LIMIT);
+      const head = err
+        ? `✗ exit ${err.code ?? '?'}${err.killed ? ' (таймаут)' : ''}`
+        : '✓ Очистка завершена';
+      const hint =
+        err && /sudo/i.test(String(stderr))
+          ? '\n\nНет sudoers-правила для cleanup — переустанови через tools/vps/install.sh.'
+          : '';
+      send(chatId, `${head}\n<pre>${esc(out)}</pre>${hint}`);
+    }
+  );
+}
+
+/** /disk — что реально занимает место: df + топ каталогов. */
+async function diskReport(chatId) {
+  console.log('[tg-admin] /disk');
+  const cmd =
+    'df -h / ; echo --- ; ' +
+    'du -xsh /opt/chlauncher/apps/server/static /opt/chlauncher/apps/server/data ' +
+    '/var/log/journal /var/cache/apt /tmp 2>/dev/null | sort -rh ; echo --- ; ' +
+    'du -xsh /opt/chlauncher/apps/server/static/* 2>/dev/null | sort -rh | head -8';
+  exec(cmd, { timeout: 60_000, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
+    let out = `${stdout || ''}${stderr ? `\n[stderr]\n${stderr}` : ''}`.trim();
+    if (!out) out = '(нет вывода)';
+    if (out.length > CMD_OUT_LIMIT) out = `…(обрезано)\n` + out.slice(-CMD_OUT_LIMIT);
+    send(chatId, `${err ? `✗ exit ${err.code ?? '?'}` : '💽 <b>Диск</b>'}\n<pre>${esc(out)}</pre>`);
+  });
+}
+
 // ---------------------------------------------------------------- health
 
 const GB = (b) => (b / 1073741824).toFixed(1);
@@ -650,6 +709,10 @@ async function handleMessage(msg) {
     }
     case '/audit':
       return auditLog(chatId, args[0]);
+    case '/cleanup':
+      return cleanup(chatId, args[0]);
+    case '/disk':
+      return diskReport(chatId);
     case '/check': {
       const results = await runHealth();
       return send(chatId, healthText(results));
@@ -683,6 +746,8 @@ async function main() {
       { command: 'role', description: 'Роль: /role <tg_id> <user|publisher|admin>' },
       { command: 'resetpass', description: 'Временный пароль: /resetpass <tg_id>' },
       { command: 'audit', description: 'Аудит-журнал: /audit [n]' },
+      { command: 'cleanup', description: 'Очистка сервера: /cleanup [all|db|tmp|logs|apt|core]' },
+      { command: 'disk', description: 'Что занимает место на диске' },
       { command: 'whoami', description: 'Мой Telegram ID' },
       { command: 'help', description: 'Справка по командам' },
     ],
