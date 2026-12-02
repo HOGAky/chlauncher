@@ -84,7 +84,7 @@
     <div class="t">🏁 Гонка</div>
     <div class="ctrl-row"><span>Макс. шариков <b id="maxVal">12</b></span><input id="maxRange" type="range" min="4" max="20" step="1" value="12"></div>
     <div class="ctrl-row"><span>Мин. с ботами <b id="minVal">6</b></span><input id="minRange" type="range" min="2" max="12" step="1" value="6"></div>
-    <div class="ctrl-row"><span>Раунд, сек <b id="roundVal">75</b></span><input id="roundRange" type="range" min="45" max="150" step="5" value="75"></div>
+    <div class="ctrl-row"><span>Раунд, сек <b id="roundVal">75</b></span><input id="roundRange" type="range" min="60" max="150" step="5" value="75"></div>
     <div class="ctrl-row"><span>Лобби, сек <b id="lobbyVal">8</b></span><input id="lobbyRange" type="range" min="4" max="20" step="1" value="8"></div>
     <div class="ctrl-row"><span>Гравитация <b id="gravityVal">1.0×</b></span><input id="gravityRange" type="range" min="0.5" max="2" step="0.1" value="1"></div>
     <div class="ctrl-row"><span>Флаги</span><select id="flagSel"><option value="code">ISO-код</option><option value="emoji">Эмодзи</option></select></div>
@@ -124,7 +124,9 @@
 <script>
 'use strict';
 const QS=new URLSearchParams(location.search);
-const TOKEN=QS.get('t')||'',WTOKEN=QS.get('w')||'',CHROMA=QS.get('chroma')==='1';
+const TOKEN=QS.get('t')||'',WTOKEN=QS.get('w')||'';
+const BGP=/^[0-9a-fA-F]{6}$/.test(QS.get('bg')||''),CHROMA=QS.get('chroma')==='1'||BGP,
+  CHROMA_BG=BGP?'#'+(QS.get('bg')||'').toLowerCase():'#00ff00';
 const GAME='country_race',packDir='country_race',AB='/games-assets/country_race';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const TAU=Math.PI*2;
@@ -134,16 +136,16 @@ const hueOf=(user)=>[...String(user||'?')].reduce((a,ch)=>a+ch.charCodeAt(0),0)*
 
 const C=(code,flag,color,title,names)=>({code,flag,color,title,names});
 const COUNTRIES=[
-  C('RU','🇷🇺','#d52b1e','Россия',['россия','russia','рус','русские']),
-  C('KZ','🇰🇿','#00afca','Казахстан',['казахстан','kazakhstan','каз','қазақстан','qazaqstan']),
-  C('UA','🇺🇦','#005bbb','Украина',['украина','ukraine','україна']),
-  C('BY','🇧🇾','#ce1720','Беларусь',['беларусь','belarus','белоруссия','беларусь']),
-  C('UZ','🇺🇿','#1eb53a','Узбекистан',['узбекистан','uzbekistan','ozbekiston']),
-  C('KG','🇰🇬','#e8112d','Киргизия',['киргизия','kyrgyzstan','кыргызстан']),
-  C('TJ','🇹🇯','#cc0000','Таджикистан',['таджикистан','tajikistan','тоҷикистон']),
-  C('AZ','🇦🇿','#00b5e2','Азербайджан',['азербайджан','azerbaijan','azerbaycan']),
-  C('AM','🇦🇲','#f2a800','Армения',['армения','armenia','hayastan']),
-  C('GE','🇬🇪','#ff0000','Грузия',['грузия','georgia','sakartvelo']),
+  C('RU','🇷🇺','#d52b1e','Россия',['россия','russia','рус','русские','росси']),
+  C('KZ','🇰🇿','#00afca','Казахстан',['казахстан','kazakhstan','каз','қазақстан','qazaqstan','казах']),
+  C('UA','🇺🇦','#005bbb','Украина',['украина','ukraine','україна','украин']),
+  C('BY','🇧🇾','#ce1720','Беларусь',['беларусь','belarus','белоруссия','беларусь','беларус','белорус']),
+  C('UZ','🇺🇿','#1eb53a','Узбекистан',['узбекистан','uzbekistan','ozbekiston','узбек']),
+  C('KG','🇰🇬','#e8112d','Киргизия',['киргизия','kyrgyzstan','кыргызстан','киргиз','кыргыз']),
+  C('TJ','🇹🇯','#cc0000','Таджикистан',['таджикистан','tajikistan','тоҷикистон','таджик']),
+  C('AZ','🇦🇿','#00b5e2','Азербайджан',['азербайджан','azerbaijan','azerbaycan','азербайдж']),
+  C('AM','🇦🇲','#f2a800','Армения',['армения','armenia','hayastan','армени','армян']),
+  C('GE','🇬🇪','#ff0000','Грузия',['грузия','georgia','sakartvelo','грузин','грузию','грузии']),
   C('MD','🇲🇩','#007f3d','Молдова',['молдова','moldova']),
   C('TR','🇹🇷','#e30a17','Турция',['турция','turkey','turkiye','türkiye']),
   C('US','🇺🇸','#3c3b6e','США',['сша','usa','united states','america','америка']),
@@ -190,12 +192,21 @@ function detectCountry(text){
   const n=normCountryText(raw);
   if(n){
     const padded=' '+n+' ';
+    // ISO-коды, совпадающие с обычными словами (in/it/us/am/by/de/…) —
+    // засчитываются только если комментарий целиком равен коду.
+    const EXACT_ISO=new Set(['in','it','us','am','by','de','es','id','il','ar','ca','sa','ge','ee']);
     for(const c of COUNTRIES){
       const iso=c.code.toLowerCase();
-      consider(c.code,padded.indexOf(' '+iso+' '));
+      if(EXACT_ISO.has(iso)){
+        if(n===iso)consider(c.code,0);
+      }else{
+        consider(c.code,padded.indexOf(' '+iso+' '));
+      }
       for(const rawAlias of c.names){
         const a=normCountryText(rawAlias);if(!a)continue;
-        consider(c.code,a.length<3?padded.indexOf(' '+a+' '):padded.indexOf(a));
+        // <4 символов — только целым словом; длиннее — с начала слова
+        // (ловит падежи: «россию», «казахи»), но не середину («заказ»).
+        consider(c.code,a.length<4?padded.indexOf(' '+a+' '):padded.indexOf(' '+a));
       }
     }
   }
@@ -217,7 +228,7 @@ const S={
 const EVENTS=[['gift','Подарок'],['like','Лайк'],['comment','Комментарий'],['subscribe','Подписка'],['share','Репост'],['follow','Подписка на канал']];
 const ACTIONS=[['join','Вступление'],['push','Толчок'],['boost','Ускорение'],['shield','Щит'],['jump','Прыжок'],['bomb','Бомба'],['slow_all','Замедлить всех'],['gift_default','Любой подарок']];
 const ACT_LABEL={join:'в гонке',push:'❤️ толкает',boost:'⚡ Ускорение',shield:'🛡 Щит',jump:'⤴ Прыжок',bomb:'💣 Бомба',slow_all:'❄ Замедление',gift_default:'⚡ Ускорение'};
-if(CHROMA)document.body.style.background='#00ff00';
+if(CHROMA)document.body.style.background=CHROMA_BG;
 if(!WTOKEN)document.getElementById('gearBtn').style.display='none';
 function resize(){
   DPR=Math.min(2,window.devicePixelRatio||1);W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);
@@ -269,9 +280,9 @@ function genTrack(seed){
     const rows=7;
     for(let row=0;row<rows;row++){
       const y=base+row*98+randRange(r,-15,15),gapX=randRange(r,92,358),gapW=randRange(r,94,124);
-      for(let x=58;x<=392;x+=38){
+      for(let x=50;x<=400;x+=44){
         if(Math.abs(x-gapX)<gapW*0.5)continue;
-        S.pegs.push({x:x+randRange(r,-4,4),y:y+randRange(r,-4,4),r:5.2});
+        S.pegs.push({x:x+randRange(r,-3,3),y:y+randRange(r,-4,4),r:5.2});
       }
     }
     for(let k=0;k<3;k++){
@@ -559,7 +570,7 @@ function startRace(){
   for(const b of S.balls){b.vy=20+Math.random()*25;b.vx=(Math.random()-0.5)*35}
   document.getElementById('lobbyOverlay').classList.remove('show');
 }
-function topFansText(ball){
+function safeTopFans(ball){
   if(!ball)return'';
   const rows=Object.entries(ball.fanCoins).sort((a,b)=>b[1]-a[1]).slice(0,3);
   if(!rows.length)return'Болельщиков пока нет';
@@ -579,7 +590,8 @@ function finishRound(reason){
   document.getElementById('winFlag').textContent=style==='emoji'?winner.country.flag:winner.code;
   document.getElementById('winTitle').textContent=`ПОБЕДИЛ ${winner.country.title.toUpperCase()}!`;
   const secs=Math.max(1,Math.round((Date.now()-S.raceStartedAt)/1000));
-  document.getElementById('winStats').innerHTML=`Топ болельщиков страны:<br>${topFansText(winner)}<br><br>Счёт побед за эфир:<br>${esc(winsText(5))}<br><br>Время: ${GameKit?GameKit.fmtTime(secs):secs+'с'} · причина: ${esc(reason)}`;
+  const timeText=window.GameKit?GameKit.fmtTime(secs):secs+'с';
+  document.getElementById('winStats').innerHTML=`Топ болельщиков страны:<br>${safeTopFans(winner)}<br><br>Счёт побед за эфир:<br>${esc(winsText(5))}<br><br>Время: ${esc(timeText)} · причина: ${esc(reason)}`;
   document.getElementById('winOverlay').classList.add('show');
   sayTts(`Победил ${winner.country.title}! Пишите свою страну в чат`);
   try{
@@ -682,7 +694,7 @@ function physics(dt){
   for(const b of S.balls){
     b.pulse=Math.max(0,b.pulse-dt*2.2);
     if(Math.hypot(b.vx,b.vy)<20)b.stuckFor+=dt;else b.stuckFor=0;
-    if(b.stuckFor>2){b.vx+=(Math.random()-0.5)*240;b.vy+=120+Math.random()*100;b.stuckFor=0;addTextWorld(b.x,b.y-24,'толчок','#aeeaff')}
+    if(b.stuckFor>2){b.vx=(Math.random()<0.5?-1:1)*150;b.vy=-170;b.pushUntil=Date.now()+700;b.stuckFor=0;addTextWorld(b.x,b.y-24,'толчок','#aeeaff')}
     if(b.y>TRACK_H+120){b.y=START_Y;b.x=225;b.vx=0;b.vy=0}
     if(b.y>=FINISH_Y&&!b.finished){b.y=FINISH_Y+8;b.vx=0;b.vy=0;b.finished=true;finishRound('финиш')}
     const tp=b.trail[b.trailIdx];tp.x=b.x;tp.y=b.y;b.trailIdx=(b.trailIdx+1)%b.trail.length;b.trailLen=Math.min(b.trail.length,b.trailLen+1);
@@ -717,7 +729,7 @@ function step(dt){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  if(CHROMA){ctx.fillStyle='#00ff00';ctx.fillRect(0,0,W,H)}
+  if(CHROMA){ctx.fillStyle=CHROMA_BG;ctx.fillRect(0,0,W,H)}
   else{
     if(!BGGRAD){BGGRAD=ctx.createLinearGradient(0,0,0,H);BGGRAD.addColorStop(0,'#080c22');BGGRAD.addColorStop(0.58,'#111945');BGGRAD.addColorStop(1,'#211044')}
     ctx.fillStyle=BGGRAD;ctx.fillRect(0,0,W,H);
@@ -883,7 +895,7 @@ function scheduleSceneSave(){
 function clampScene(){
   S.scene.maxBalls=clamp(Math.round(S.scene.maxBalls)||12,4,20);
   S.scene.minBalls=clamp(Math.round(S.scene.minBalls)||6,2,Math.min(20,S.scene.maxBalls));
-  S.scene.roundSec=clamp(Math.round(S.scene.roundSec)||75,45,150);
+  S.scene.roundSec=clamp(Math.round(S.scene.roundSec)||75,60,150);
   S.scene.lobbySec=clamp(Math.round(S.scene.lobbySec)||8,4,20);
   S.scene.gravity=clamp(Number(S.scene.gravity)||1,0.5,2);
   S.scene.flagStyle=S.scene.flagStyle==='emoji'?'emoji':'code';

@@ -119,7 +119,9 @@
 <script>
 'use strict';
 const QS=new URLSearchParams(location.search);
-const TOKEN=QS.get('t')||'',WTOKEN=QS.get('w')||'',CHROMA=QS.get('chroma')==='1';
+const TOKEN=QS.get('t')||'',WTOKEN=QS.get('w')||'';
+const BGP=/^[0-9a-fA-F]{6}$/.test(QS.get('bg')||''),CHROMA=QS.get('chroma')==='1'||BGP,
+  CHROMA_BG=BGP?'#'+(QS.get('bg')||'').toLowerCase():'#00ff00';
 const GAME='ring_escape',packDir='ring_escape',AB='/games-assets/ring_escape';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const TAU=Math.PI*2;
@@ -142,7 +144,7 @@ const S={
 const EVENTS=[['gift','Подарок'],['like','Лайк'],['comment','Комментарий'],['subscribe','Подписка'],['share','Репост'],['follow','Подписка на канал']];
 const ACTIONS=[['boost','Ускорить'],['spawn_ball','Перехват / шар'],['spawn_multi','Веер шаров'],['giant_ball','Гигантский шар'],['widen_gap','Расширить прорезь'],['laser','Лазер'],['add_ring','+1 кольцо'],['add_rings_3','+3 кольца'],['freeze','Заморозка'],['shrink_gap','Сузить прорезь'],['gift_default','Любой подарок']];
 const ACT_LABEL={boost:'ускоряет',spawn_ball:'перехватил шар',spawn_multi:'веер шаров',giant_ball:'гигантский шар',widen_gap:'шире прорезь',laser:'ЛАЗЕР!',add_ring:'+1 кольцо',add_rings_3:'+3 кольца',freeze:'заморозка',shrink_gap:'уже прорезь',gift_default:'перехватил шар'};
-if(CHROMA)document.body.style.background='#ff00ff';
+if(CHROMA)document.body.style.background=CHROMA_BG;
 if(!WTOKEN)document.getElementById('gearBtn').style.display='none';
 function innerRadius(){return MINWH*0.16}
 function outerRadius(){return MINWH*0.45}
@@ -328,7 +330,8 @@ function finishRound(cause){
   const secs=Math.max(1,Math.round((Date.now()-S.roundStartedAt)/1000));
   document.getElementById('winUser').textContent='@'+winner;
   const av=document.getElementById('winAv');av.innerHTML='';fillAvatarEl(av,winner);
-  document.getElementById('winStats').innerHTML=`Время раунда: ${GameKit?GameKit.fmtTime(secs):secs+'с'}<br>`+
+  const timeText=window.GameKit?GameKit.fmtTime(secs):secs+'с';
+  document.getElementById('winStats').innerHTML=`Время раунда: ${esc(timeText)}<br>`+
     (top.length?top.map(([u,v],i)=>`${i+1}. ${esc(u)} — ${Math.round(v)}🪙`).join('<br>'):'Без донатов — чистая физика!');
   document.getElementById('winOverlay').classList.add('show');
   addParticle(CX,CY,'#ffcf5a',80,300);
@@ -432,7 +435,7 @@ function collideBall(b){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  if(CHROMA){ctx.fillStyle='#ff00ff';ctx.fillRect(0,0,W,H)}
+  if(CHROMA){ctx.fillStyle=CHROMA_BG;ctx.fillRect(0,0,W,H)}
   else{
     if(!BGGRAD){
       BGGRAD=ctx.createLinearGradient(0,0,0,H);BGGRAD.addColorStop(0,'#0b0d1f');BGGRAD.addColorStop(1,'#151836');
