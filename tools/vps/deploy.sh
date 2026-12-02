@@ -86,6 +86,30 @@ restart_units() {
   systemctl is-enabled chlauncher-tgadmin >/dev/null 2>&1 && systemctl restart chlauncher-tgadmin || true
 }
 
+# Self-healing ops state — deploy runs as root, so it is the natural place
+# to repair whatever drifted since install.sh:
+#  1. sudoers for the admin bot (kept in sync with tools/vps/install.sh).
+#  2. maintenance oneshots (cleanup/backup/watchdog) — a past failure
+#     (e.g. the Windows-exec-bit incident) leaves them in `failed` until
+#     the next timer tick; reset + start them once so they heal NOW.
+sync_ops() {
+  local sudoers=/etc/sudoers.d/chlauncher-tgadmin-restart
+  cat > "$sudoers" <<'SUD'
+chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin, /usr/bin/systemctl start chlauncher-cleanup.service, /usr/bin/systemctl start chlauncher-backup.service, /usr/bin/systemctl start chlauncher-watchdog.service, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh *, /opt/chlauncher/tools/backup-db.sh, /usr/bin/journalctl --vacuum-time=*, /usr/bin/apt-get clean, /usr/bin/apt-get autoremove -y
+SUD
+  chmod 0440 "$sudoers"
+  if visudo -cf "$sudoers" >/dev/null 2>&1; then
+    say "sudoers synced"
+  else
+    rm -f "$sudoers"
+    say "WARNING: sudoers invalid — removed, admin-bot sudo is degraded"
+  fi
+  systemctl reset-failed chlauncher-cleanup.service chlauncher-backup.service chlauncher-watchdog.service 2>/dev/null || true
+  for u in chlauncher-cleanup chlauncher-backup chlauncher-watchdog; do
+    systemctl start "$u.service" 2>/dev/null || true
+  done
+}
+
 healthy() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     sleep 1.5
@@ -98,6 +122,8 @@ healthy() {
 
 say "installing dependencies"
 install_deps
+say "syncing ops state (sudoers + maintenance units)"
+sync_ops
 say "restarting units"
 restart_units
 
