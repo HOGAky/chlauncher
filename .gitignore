@@ -90,3 +90,8 @@ _logs*.txt
 # binaries read the catalog only inside the icons dir). It is a hardlink
 # to the canonical public/gifts.json — same inode, never stale.
 apps/launcher/public/gifts/gifts.json
+
+# Agent working notes + AI-session reports — kept locally, never pushed.
+# Canonical backup copy lives outside the repo in D:\chlauncher-notes\.
+/AGENTS.md
+/docs/archive/

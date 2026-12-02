@@ -8,7 +8,7 @@ cd /d "%~dp0"
 
 rem windres нужен сборке Tauri; CARGO_TARGET_DIR без пробелов —
 rem иначе windres падает на путях с пробелами.
-set "PATH=D:\DEVIN PROJECT\w64devkit\w64devkit\bin;%PATH%"
+set "PATH=C:\w64devkit\bin;%PATH%"
 set "CARGO_TARGET_DIR=D:\cargo-target\chlauncher"
 
 rem На этом ПК нет MSVC Build Tools — принудительно gnu-тулчейн
