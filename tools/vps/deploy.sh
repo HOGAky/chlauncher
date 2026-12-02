@@ -80,10 +80,20 @@ install_deps() {
   [ -f "$TOKEN_FILE" ] && { chown root:root "$TOKEN_FILE"; chmod 600 "$TOKEN_FILE"; } || true
 }
 
+# tgadmin restarts DELAYED + detached: when the deploy itself was triggered
+# from the admin bot (/deploy), an immediate restart kills the bot's cgroup —
+# including this very deploy script. The lag lets deploy.sh finish and the
+# bot deliver its report; the bot then comes back on the new code.
+restart_tgadmin_delayed() {
+  systemctl is-enabled chlauncher-tgadmin >/dev/null 2>&1 || return 0
+  nohup bash -c 'sleep 8; systemctl restart chlauncher-tgadmin' >/dev/null 2>&1 &
+  disown 2>/dev/null || true
+}
+
 restart_units() {
   systemctl restart chlauncher-server
   systemctl restart chlauncher-tgbot || true
-  systemctl is-enabled chlauncher-tgadmin >/dev/null 2>&1 && systemctl restart chlauncher-tgadmin || true
+  restart_tgadmin_delayed
 }
 
 # Self-healing ops state — deploy runs as root, so it is the natural place
@@ -95,7 +105,7 @@ restart_units() {
 sync_ops() {
   local sudoers=/etc/sudoers.d/chlauncher-tgadmin-restart
   cat > "$sudoers" <<'SUD'
-chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin, /usr/bin/systemctl start chlauncher-cleanup.service, /usr/bin/systemctl start chlauncher-backup.service, /usr/bin/systemctl start chlauncher-watchdog.service, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh *, /opt/chlauncher/tools/backup-db.sh, /usr/bin/journalctl --vacuum-time=*, /usr/bin/apt-get clean, /usr/bin/apt-get autoremove -y
+chlauncher ALL=(root) NOPASSWD: /usr/bin/systemctl restart chlauncher-server, /usr/bin/systemctl restart chlauncher-tgbot, /usr/bin/systemctl restart chlauncher-tgadmin, /usr/bin/systemctl start chlauncher-cleanup.service, /usr/bin/systemctl start chlauncher-backup.service, /usr/bin/systemctl start chlauncher-watchdog.service, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh, /opt/chlauncher/tools/vps/chlauncher-cleanup.sh *, /opt/chlauncher/tools/backup-db.sh, /usr/bin/journalctl --vacuum-time=*, /usr/bin/apt-get clean, /usr/bin/apt-get autoremove -y, /opt/chlauncher/tools/vps/deploy.sh
 SUD
   chmod 0440 "$sudoers"
   if visudo -cf "$sudoers" >/dev/null 2>&1; then
@@ -104,6 +114,16 @@ SUD
     rm -f "$sudoers"
     say "WARNING: sudoers invalid — removed, admin-bot sudo is degraded"
   fi
+  # Unit files drift too — sync them; daemon-reload picks the change up
+  # and the delayed tgadmin restart applies it.
+  local unit
+  for unit in chlauncher-tgadmin.service chlauncher-server.service chlauncher-tgbot.service; do
+    if [ -f "tools/vps/$unit" ] && ! cmp -s "tools/vps/$unit" "/etc/systemd/system/$unit" 2>/dev/null; then
+      cp "tools/vps/$unit" "/etc/systemd/system/$unit"
+      say "unit synced: $unit"
+    fi
+  done
+  systemctl daemon-reload
   systemctl reset-failed chlauncher-cleanup.service chlauncher-backup.service chlauncher-watchdog.service 2>/dev/null || true
   for u in chlauncher-cleanup chlauncher-backup chlauncher-watchdog; do
     systemctl start "$u.service" 2>/dev/null || true

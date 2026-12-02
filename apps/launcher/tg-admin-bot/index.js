@@ -435,6 +435,33 @@ function runCmd(chatId, raw) {
 }
 
 /**
+ * /deploy — pull origin/main and redeploy the stack via tools/vps/deploy.sh
+ * (whitelisted in sudoers). This is the VPN-independent deploy path:
+ * Telegram reaches the bot even when port 22 is filtered upstream.
+ */
+async function deployNow(chatId) {
+  console.log('[tg-admin] /deploy');
+  await send(chatId, '🚀 Деплой запущен — pull + restart, ~1–3 мин…');
+  exec(
+    'sudo -n /opt/chlauncher/tools/vps/deploy.sh',
+    { timeout: 480_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 },
+    (err, stdout, stderr) => {
+      let out = `${stdout || ''}${stderr ? `\n[stderr]\n${stderr}` : ''}`.trim();
+      if (!out) out = '(нет вывода)';
+      if (out.length > CMD_OUT_LIMIT) out = `…(обрезано)\n` + out.slice(-CMD_OUT_LIMIT);
+      const head = err
+        ? `✗ exit ${err.code ?? '?'}${err.killed ? ' (таймаут)' : ''}`
+        : '✓ Деплой завершён';
+      const hint =
+        err && /sudo/i.test(String(stderr))
+          ? '\n\nНет sudoers-правила на deploy.sh — обнови tools/vps/install.sh.'
+          : '';
+      send(chatId, `${head}\n<pre>${esc(out)}</pre>${hint}`);
+    }
+  );
+}
+
+/**
  * /cleanup [all|db|tmp|logs|apt|core] — junk cleanup on the host.
  * The script lives in tools/vps/chlauncher-cleanup.sh; root-only sections
  * (journald vacuum, apt cache) go through the narrow sudoers rule — the
@@ -711,6 +738,8 @@ async function handleMessage(msg) {
       return auditLog(chatId, args[0]);
     case '/cleanup':
       return cleanup(chatId, args[0]);
+    case '/deploy':
+      return deployNow(chatId);
     case '/disk':
       return diskReport(chatId);
     case '/check': {
@@ -747,6 +776,7 @@ async function main() {
       { command: 'resetpass', description: 'Временный пароль: /resetpass <tg_id>' },
       { command: 'audit', description: 'Аудит-журнал: /audit [n]' },
       { command: 'cleanup', description: 'Очистка сервера: /cleanup [all|db|tmp|logs|apt|core]' },
+      { command: 'deploy', description: 'Деплой origin/main на сервер' },
       { command: 'disk', description: 'Что занимает место на диске' },
       { command: 'whoami', description: 'Мой Telegram ID' },
       { command: 'help', description: 'Справка по командам' },

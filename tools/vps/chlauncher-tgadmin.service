@@ -14,9 +14,12 @@ RestartSec=5
 StartLimitIntervalSec=60
 StartLimitBurst=10
 # NOTE: NoNewPrivileges is deliberately OFF — /restart needs sudo for the
-# narrow sudoers rule (3 own units only). /cmd is a shell surface by design,
-# so the flag bought no real isolation here. ProtectSystem stays.
-ProtectSystem=strict
+# narrow sudoers rule. ProtectSystem is likewise OFF: the owner uses the
+# bot as the deploy/ops surface (/deploy writes /opt tree, /cleanup
+# vacuumed nothing under strict — even sudo children inherit the
+# read-only mount namespace). The root boundary that actually matters is
+# the sudoers whitelist, and it stays narrow.
+#ProtectSystem=strict
 
 [Install]
 WantedBy=multi-user.target
