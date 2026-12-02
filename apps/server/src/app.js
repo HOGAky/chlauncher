@@ -33,6 +33,7 @@ import promoRoutes from './routes/promo.js';
 import supportRoutes from './routes/support.js';
 import pairRoutes from './routes/pair.js';
 import streamRoutes from './routes/stream.js';
+import ttsRoutes from './routes/tts.js';
 
 /**
  * Builds a configured (but not yet listening) Fastify instance.
@@ -84,6 +85,15 @@ export async function buildApp(opts = {}) {
         done(err);
       }
     }
+  );
+
+  // Voice proxy bodies (text phrases / WAV for conversion) use a private
+  // content type — buffered verbatim. Deliberately NOT octet-stream: that
+  // one belongs to the streaming build-upload parser (build_store.js).
+  app.addContentTypeParser(
+    'application/x-voice-raw',
+    { parseAs: 'buffer' },
+    (_req, body, done) => done(null, body)
   );
 
   // HTTP-level rate limit on the auth surface — the DB-backed lockout in
@@ -162,6 +172,7 @@ export async function buildApp(opts = {}) {
   await app.register(licenseRoutes, { prefix: '/api/license', ...deps });
   await app.register(publisherRoutes, { prefix: '/api/publisher', ...deps });
   await app.register(tiktokRoutes, { prefix: '/api/tiktok-sign', ...deps });
+  await app.register(ttsRoutes, { prefix: '/api/tts', ...deps });
   await app.register(tiktokBindRoutes, { prefix: '/api/tiktok', ...deps });
   await app.register(promoRoutes, { prefix: '/api', ...deps });
   await app.register(supportRoutes, { prefix: '/api/support', ...deps });

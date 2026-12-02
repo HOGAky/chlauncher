@@ -221,6 +221,13 @@ export function loadConfig(env = process.env) {
     /** Per-user proxy rate cap — a connect burst is ~5 calls. */
     tiktokSignMaxPerMin: Number(env.TIKTOK_SIGN_MAX_PER_MIN || 120),
     /**
+     * Voice server (silero/RVC) upstream for the /api/tts proxy — the
+     * Python service from tools/rvc-server, loopback-only on the VPS.
+     */
+    voiceUpstream: (env.CH_VOICE_UPSTREAM || 'http://127.0.0.1:7865').replace(/\/+$/, ''),
+    /** Per-user voice synthesis cap — every call burns real CPU. */
+    voiceMaxPerMin: Number(env.CH_VOICE_MAX_PER_MIN || 40),
+    /**
      * Public base URL of this API — used to derive the TikTok OAuth
      * redirect URI and shown in docs. Must be the https origin nginx
      * exposes (e.g. https://api.example.com), NOT the bind address.

@@ -1593,8 +1593,65 @@ impl TtsEngine for PiperEngine {
 // текст, сервер превращает речь в голос персонажа.
 // ---------------------------------------------------------------------------
 
-fn rvc_url() -> String {
-    std::env::var("CH_RVC_URL").unwrap_or_else(|_| "http://127.0.0.1:7865".into())
+const LOCAL_VOICE_URL: &str = "http://127.0.0.1:7865";
+
+/// Настройки приложения для резолва голосового бэкенда — проставляется
+/// из `Tts::new` (там живёт единственный общий Arc настроек).
+static SETTINGS_REF: std::sync::OnceLock<Arc<tokio::sync::Mutex<SettingsStore>>> =
+    std::sync::OnceLock::new();
+
+pub fn init_settings_ref(settings: Arc<tokio::sync::Mutex<SettingsStore>>) {
+    let _ = SETTINGS_REF.set(settings);
+}
+
+/// Куда ходить за silero/RVC-синтезом: `(base_url, jwt)`.
+///
+/// Приоритет — серверный голосовой прокси `/api/tts` на бэкенде: он есть
+/// у каждого пользователя с подпиской без локальной установки Python-
+/// стека (3–4 ГБ). Локальный сервер (`127.0.0.1:7865`) — фолбэк на случай
+/// отсутствия сети/подписки и путь для дев-машин. `CH_RVC_URL` (дев-
+/// оверрайд) отключает всю эту логику и бьёт строго в заданный адрес.
+async fn voice_endpoint() -> (String, Option<String>) {
+    if let Ok(u) = std::env::var("CH_RVC_URL") {
+        if !u.trim().is_empty() {
+            return (u, None);
+        }
+    }
+    if let Some(store) = SETTINGS_REF.get() {
+        let g = store.lock().await;
+        if let Some(tok) = g.data.auth_token.clone().filter(|t| !t.is_empty()) {
+            let base = crate::api::resolve_base_url(g.data.server_url.as_deref());
+            return (
+                format!("{}/api/tts", base.trim_end_matches('/')),
+                Some(tok),
+            );
+        }
+    }
+    (LOCAL_VOICE_URL.into(), None)
+}
+
+/// Один HTTP-вызов на голосовой бэкенд с фолбэком «удалённый → локальный»:
+/// если серверный прокси не ответил транспортом или вернул 401/403/404/
+/// 502/503/504 (нет подписки, не залогинен, прокси/апстрим лёг), повторяем
+/// на локальный сервер — вдруг он у пользователя запущен (офлайн-режим).
+async fn voice_send(
+    build: impl Fn(&str, Option<&str>) -> reqwest::RequestBuilder,
+) -> Result<reqwest::Response, String> {
+    let (base, token) = voice_endpoint().await;
+    if base == LOCAL_VOICE_URL {
+        return build(&base, None).send().await.map_err(|e| format!("{e}"));
+    }
+    match build(&base, token.as_deref()).send().await {
+        Ok(r) if !matches!(r.status().as_u16(), 401 | 403 | 404 | 502 | 503 | 504) => Ok(r),
+        Ok(r) => match build(LOCAL_VOICE_URL, None).send().await {
+            Ok(lr) => Ok(lr),
+            Err(_) => Ok(r), // локального нет — пусть вызывающий разбирает ответ сервера
+        },
+        Err(e) => match build(LOCAL_VOICE_URL, None).send().await {
+            Ok(lr) => Ok(lr),
+            Err(_) => Err(format!("{e}")),
+        },
+    }
 }
 
 /// Декодировать любой аудиобуфер (mp3/wav) → 16-bit mono WAV —
@@ -1690,16 +1747,21 @@ async fn rvc_convert(
     index_rate: f32,
 ) -> Result<Vec<u8>, String> {
     let wav = audio_to_wav(bytes)?;
-    let resp = reqwest::Client::new()
-        .post(format!(
-            "{}/convert?model={model}&pitch={pitch}&index_rate={index_rate}",
-            rvc_url()
-        ))
-        .body(wav)
-        .timeout(std::time::Duration::from_secs(180))
-        .send()
-        .await
-        .map_err(|e| format!("rvc: {e}"))?;
+    let resp = voice_send(|base, token| {
+        let mut b = reqwest::Client::new()
+            .post(format!(
+                "{base}/convert?model={model}&pitch={pitch}&index_rate={index_rate}"
+            ))
+            .header("content-type", "application/x-voice-raw")
+            .body(wav.clone())
+            .timeout(std::time::Duration::from_secs(180));
+        if let Some(t) = token {
+            b = b.bearer_auth(t);
+        }
+        b
+    })
+    .await
+    .map_err(|e| format!("rvc: {e}"))?;
     if !resp.status().is_success() {
         let code = resp.status();
         let body = resp.text().await.unwrap_or_default();
@@ -1734,11 +1796,18 @@ pub async fn voice_server_health() -> VoiceServerHealth {
         #[serde(default)]
         silero_error: Option<String>,
     }
-    let resp = reqwest::Client::new()
-        .get(format!("{}/health", rvc_url()))
-        .timeout(std::time::Duration::from_secs(3))
-        .send()
-        .await;
+    // Таймаут 8 с: через серверный прокси первый прогрев Python-стека
+    // нетороплив, дальше ответы миллисекундные.
+    let resp = voice_send(|base, token| {
+        let mut b = reqwest::Client::new()
+            .get(format!("{base}/health"))
+            .timeout(std::time::Duration::from_secs(8));
+        if let Some(t) = token {
+            b = b.bearer_auth(t);
+        }
+        b
+    })
+    .await;
     match resp {
         Ok(r) => r
             .json::<Health>()
@@ -1824,16 +1893,21 @@ impl TtsEngine for SileroEngine {
             let (sr, sv, sp) = edge_style_tweak(&spec.style);
             let speed = (spec.rate * sr * sp).clamp(0.5, 2.0);
             let vol = (spec.volume * sv).clamp(0.0, 2.0);
-            let resp = reqwest::Client::new()
-                .post(format!(
-                    "{}/tts?speaker={speaker}&speed={speed:.2}&vol={vol:.2}",
-                    rvc_url()
-                ))
-                .body(spec.text.clone())
-                .timeout(std::time::Duration::from_secs(120))
-                .send()
-                .await
-                .map_err(|e| format!("silero: {e}"))?;
+            let resp = voice_send(|base, token| {
+                let mut b = reqwest::Client::new()
+                    .post(format!(
+                        "{base}/tts?speaker={speaker}&speed={speed:.2}&vol={vol:.2}"
+                    ))
+                    .header("content-type", "application/x-voice-raw")
+                    .body(spec.text.clone())
+                    .timeout(std::time::Duration::from_secs(120));
+                if let Some(t) = token {
+                    b = b.bearer_auth(t);
+                }
+                b
+            })
+            .await
+            .map_err(|e| format!("silero: {e}"))?;
             if !resp.status().is_success() {
                 let code = resp.status();
                 let body = resp.text().await.unwrap_or_default();
@@ -2733,6 +2807,9 @@ impl Tts {
             .parent()
             .map(|p| p.join("media"))
             .unwrap_or_else(|| dir.clone());
+        // Резолвер голосового бэкенда (серверный прокси vs локальный
+        // Python-сервер) читает JWT и server_url из общих настроек.
+        init_settings_ref(settings.clone());
         Arc::new(Self {
             queue: Mutex::new(VecDeque::new()),
             queue_max: std::sync::atomic::AtomicU32::new(20),
