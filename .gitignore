@@ -85,3 +85,8 @@ _logs*.txt
 /gifts/
 /widgets/
 /tiktok-sidecar/
+
+# Compat hardlink for the portable exe in D:\chlauncher-app (pre-1.0.3
+# binaries read the catalog only inside the icons dir). It is a hardlink
+# to the canonical public/gifts.json — same inode, never stale.
+apps/launcher/public/gifts/gifts.json
