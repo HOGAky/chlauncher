@@ -121,7 +121,7 @@ export default function MainScreen() {
         </nav>
         <main className="flex-1 min-w-0 overflow-y-auto p-5">
           <Suspense fallback={<div className="text-xs text-muted-foreground p-4">Загрузка…</div>}>
-            {page === 'library' && <LibraryPage />}
+            {page === 'library' && <LibraryPage onNavigate={(p) => setPage(p as Page)} />}
             {page === 'subscription' && <SubscriptionPage />}
             {page === 'integrations' && <IntegrationsPage />}
             {page === 'mapper' && <MapperPage />}

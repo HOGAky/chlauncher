@@ -312,7 +312,7 @@ mod tests {
         let r = raw("tiktok", "comment", "a", "a", 1, 0);
         c.note(&r, T0, "s1");
         assert_eq!(c.profiles["a"].streak_days, 1);
-        c.note(&r, T0 + 3600_000, "s1"); // тот же день
+        c.note(&r, T0 + 3_600_000, "s1"); // тот же день
         assert_eq!(c.profiles["a"].streak_days, 1);
         c.note(&r, T0 + DAY, "s1"); // следующий день
         assert_eq!(c.profiles["a"].streak_days, 2);

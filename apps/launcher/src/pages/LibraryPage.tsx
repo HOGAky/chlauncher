@@ -15,6 +15,7 @@ import { Badge } from '../components/ui/badge';
 import { Switch } from '../components/ui/switch';
 import RobloxCard from '../components/RobloxCard';
 import GameEditDialog from '../components/GameEditDialog';
+import OnboardingCard from '../components/OnboardingCard';
 
 import { humanError } from '../errorMessages';
 const RESOLUTIONS: { label: string; w: number; h: number }[] = [
@@ -24,7 +25,7 @@ const RESOLUTIONS: { label: string; w: number; h: number }[] = [
   { label: '16:9 · 1920×1080', w: 1920, h: 1080 },
 ];
 
-export default function LibraryPage() {
+export default function LibraryPage({ onNavigate }: { onNavigate?: (page: string) => void }) {
   const { subscription, boot, overlayUrl } = useApp();
   const active = subscription?.status === 'active';
   // Admin account (TG-owner/admin role) — unlocks the manifest editor.
@@ -105,6 +106,7 @@ export default function LibraryPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <OnboardingCard onNavigate={onNavigate} />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">Библиотека игр</h1>
         <Badge variant={active ? 'success' : 'destructive'}>
