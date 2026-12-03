@@ -193,26 +193,25 @@ impl ViewerBook {
             },
             Err(_) => ViewersCore::new(),
         };
-        let this = Arc::new(Self {
+        Arc::new(Self {
             core: Arc::new(Mutex::new(core)),
             file,
             dirty: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-        });
-        // Debounce-сброс раз в 10 с, атомарно (tmp + rename).
-        let weak = Arc::downgrade(&this);
-        tokio::spawn(async move {
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(10));
-            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            loop {
-                interval.tick().await;
-                let Some(this) = weak.upgrade() else { break };
-                if !this.dirty.swap(false, std::sync::atomic::Ordering::SeqCst) {
-                    continue;
-                }
-                this.persist().await;
+        })
+    }
+
+    /// Debounce-сброс раз в 10 с, атомарно (tmp + rename). Запускается из
+    /// lib.rs через `tauri::async_runtime::spawn` — см. stream_stats::run.
+    pub async fn run(self: Arc<Self>) {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(10));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            interval.tick().await;
+            if !self.dirty.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                continue;
             }
-        });
-        this
+            self.persist().await;
+        }
     }
 
     pub async fn note_raw(&self, raw: &RawStreamEvent, stream_id: &str) {

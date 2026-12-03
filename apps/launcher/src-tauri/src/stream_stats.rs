@@ -445,23 +445,24 @@ impl StreamStats {
         if let Err(e) = std::fs::create_dir_all(&dir) {
             tracing::warn!("stream_stats dir: {e}");
         }
-        let this = Arc::new(Self {
+        Arc::new(Self {
             core: Arc::new(Mutex::new(StatsCore::new())),
             dir,
-        });
-        // Фоновая задача: раз в 30 с — tick (закрытие по тишине), сброс
-        // закрытых сессий, персист изменённой открытой, ротация.
-        let weak = Arc::downgrade(&this);
-        tokio::spawn(async move {
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
-            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            loop {
-                interval.tick().await;
-                let Some(this) = weak.upgrade() else { break };
-                this.maintenance().await;
-            }
-        });
-        this
+        })
+    }
+
+    /// Фоновая задача: раз в 30 с — tick (закрытие по тишине), сброс
+    /// закрытых сессий, персист изменённой открытой, ротация. Запускается
+    /// из lib.rs через `tauri::async_runtime::spawn` — `tokio::spawn`
+    /// внутри `new()` паникует, потому что Tauri вызывает setup вне
+    /// контекста реактора.
+    pub async fn run(self: Arc<Self>) {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            interval.tick().await;
+            self.maintenance().await;
+        }
     }
 
     pub fn core(&self) -> Arc<Mutex<StatsCore>> {

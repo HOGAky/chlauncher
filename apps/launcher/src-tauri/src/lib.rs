@@ -252,6 +252,14 @@ pub fn run() {
             // (<data>/viewers.json, debounce-persisted every 10 s).
             let viewer_book = viewers::ViewerBook::new(&data_dir);
             {
+                let st = stream_stats.clone();
+                tauri::async_runtime::spawn(async move { st.run().await });
+            }
+            {
+                let vb = viewer_book.clone();
+                tauri::async_runtime::spawn(async move { vb.run().await });
+            }
+            {
                 let pts = points.clone();
                 tauri::async_runtime::spawn(async move {
                     let mut tick = tokio::time::interval(std::time::Duration::from_secs(3));
