@@ -504,6 +504,23 @@ pub struct SettingsStore {
     rev: std::sync::atomic::AtomicU64,
 }
 
+/// Probes random high ports on 127.0.0.1 and returns the first free one —
+/// used to pin `overlay_port` once instead of re-rolling it every launch.
+/// Falls back to a fixed constant in the unlikely case nothing is free
+/// (the overlay startup fallback handles a busy port anyway).
+fn pick_stable_overlay_port() -> u16 {
+    use std::net::TcpListener;
+    let mut seed = uuid::Uuid::new_v4().as_u128() as u64;
+    for _ in 0..25 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let port = 20000 + (seed >> 33) as u16 % 40000;
+        if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return port;
+        }
+    }
+    47839
+}
+
 impl SettingsStore {
     /// Loads settings from `dir/settings.json`; missing/corrupt files fall
     /// back to defaults. Generates `overlay_token` on first launch.
@@ -549,6 +566,15 @@ impl SettingsStore {
         }
         if data.overlay_write_token.is_empty() {
             data.overlay_write_token = gen();
+            dirty = true;
+        }
+        if data.overlay_port == 0 {
+            // 0 means "random port per launch" — every restart then moves
+            // the overlay server and silently kills every Browser Source
+            // the streamer already added to OBS. Pin a stable high port
+            // once (like the tokens above) so widget URLs survive restarts.
+            // The startup bind still has its occupied-port fallback.
+            data.overlay_port = pick_stable_overlay_port();
             dirty = true;
         }
         if dirty || migrated {
