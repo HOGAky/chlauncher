@@ -28,7 +28,12 @@
  */
 
 import { exec, execSync } from 'node:child_process';
+import dns from 'node:dns';
 import fs from 'node:fs';
+
+// VPS has no working IPv6 route while api.telegram.org publishes AAAA
+// records — prefer IPv4 so a wonky v6 attempt never enters the race.
+dns.setDefaultResultOrder('ipv4first');
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -850,7 +855,8 @@ async function main() {
     } catch (e) {
       fails += 1;
       const wait = retryDelay(e, fails);
-      console.error(`[tg-admin] poll: ${e.message} — retry in ${Math.round(wait / 1000)}s`);
+      const cause = e.cause ? ` (${e.cause.code || e.cause.message || e.cause})` : '';
+      console.error(`[tg-admin] poll: ${e.message}${cause} — retry in ${Math.round(wait / 1000)}s`);
       await sleep(wait);
     }
   }

@@ -221,7 +221,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $keyPath = "$env:RUNNER_TEMP\chldeploy.key"
           [IO.File]::WriteAllText($keyPath, $env:DEPLOY_SSH_KEY + "`n")
-          icacls $keyPath /inheritance:r /grant:r "$env:USERNAME:R" | Out-Null
+          # OpenSSH refuses keys readable by anyone else; icacls one-liners
+          # proved flaky on windows-latest (leftover BUILTIN\Users ACE) —
+          # strip every ACE explicitly, then grant read to ourselves only.
+          $acl = Get-Acl $keyPath
+          $acl.SetAccessRuleProtection($true, $false)
+          foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
+          $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+          $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'Read', 'Allow')))
+          Set-Acl $keyPath $acl
           $sshOpts = @('-i', $keyPath, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=20')
           $dst = "chldeploy@$env:DEPLOY_HOST"
           $setup = Get-ChildItem "release-artifacts/*x64-setup.exe" | Select-Object -First 1

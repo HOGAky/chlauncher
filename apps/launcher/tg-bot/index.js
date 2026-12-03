@@ -26,8 +26,13 @@
  *      only for these ids)
  */
 
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+
+// The VPS has no working IPv6 route while api.telegram.org publishes
+// AAAA records — prefer IPv4 so a wonky v6 attempt never enters the race.
+dns.setDefaultResultOrder('ipv4first');
 import { fileURLToPath } from 'node:url';
 
 const BOT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -507,7 +512,8 @@ async function main() {
     } catch (e) {
       fails += 1;
       const wait = retryDelay(e, fails);
-      console.error(`[tg-bot] poll: ${e.message} — retry in ${Math.round(wait / 1000)}s`);
+      const cause = e.cause ? ` (${e.cause.code || e.cause.message || e.cause})` : '';
+      console.error(`[tg-bot] poll: ${e.message}${cause} — retry in ${Math.round(wait / 1000)}s`);
       await new Promise((r) => setTimeout(r, wait));
     }
   }
