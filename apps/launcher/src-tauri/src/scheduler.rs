@@ -1138,6 +1138,9 @@ mod tests {
     #[tokio::test]
     async fn interrupt_cuts_running_alert_and_takes_over() {
         let (hub_, _rx, otx, mut orx) = hub();
+        // Sync subscription must exist before `otx` moves into the
+        // scheduler — and before the first ingest, or it can lag behind.
+        let mut sync_rx = otx.subscribe();
         let sched = Arc::new(ActionScheduler::with_seed(hub_.clone(), otx, 7));
         let driver = sched.clone();
         let handle = tokio::spawn(async move { driver.run().await });
@@ -1154,8 +1157,23 @@ mod tests {
         let sp = no_spinners();
         let al = alerts();
 
+        // Sync on the actual frame instead of a fixed sleep: under heavy
+        // load (parallel compilation) the runtime may not process the first
+        // ingest within 80 ms, leaving the interrupt nothing to cut — the
+        // source of this test's flakiness. A separate subscription keeps
+        // `orx` intact for the frame assertions below.
         sched.ingest(&input(&p, raw("gift", "Rose", 1, 1, 1), &sp, &al));
-        tokio::time::sleep(Duration::from_millis(80)).await; // alert on screen
+        let rose_shown = tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                match sync_rx.recv().await {
+                    Ok(OverlayFrame::Alert { .. }) => break,
+                    Ok(_) => continue,
+                    Err(_) => break,
+                }
+            }
+        })
+        .await;
+        assert!(rose_shown.is_ok(), "rose alert never reached the overlay");
         sched.ingest(&input(&p, raw("gift", "Lion", 1, 1, 500), &sp, &al));
 
         let frames = collect_frames(&mut orx, 400).await;
@@ -1177,9 +1195,16 @@ mod tests {
         assert!(rose_pos < cancel_pos);
         // Two alerts shown (rose + vip), exactly one cancel (the rose cut).
         assert_eq!(kinds.iter().filter(|k| **k == "alert").count(), 2);
-        // The takeover (150 ms) lapses on its own — in-memory only.
-        tokio::time::sleep(Duration::from_millis(120)).await;
-        assert!(sched.active_takeover().is_none());
+        // The takeover (150 ms) lapses on its own — in-memory only. Its
+        // start may be delayed under load, so wait for the actual lapse
+        // with margin rather than assuming wall-clock timing.
+        let lapsed = tokio::time::timeout(Duration::from_secs(2), async {
+            while sched.active_takeover().is_some() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await;
+        assert!(lapsed.is_ok(), "takeover did not lapse in time");
     }
 
     #[tokio::test]
