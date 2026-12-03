@@ -4,6 +4,9 @@
 # (GitHub runners reach the VPS fine).
 #
 # Usage: Actions → "Deploy updater artifacts" → Run workflow → tag (v1.0.3)
+#
+# ubuntu-latest on purpose: OpenSSH key permission handling on Windows
+# runners is flaky (icacls/ACL games); on Linux chmod 600 just works.
 
 name: Deploy updater artifacts
 
@@ -20,40 +23,35 @@ env:
 
 jobs:
   deploy:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: Download release artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
-          gh release download ${{ inputs.tag }} --pattern "*x64-setup.exe*" --pattern "latest.json" --dir release-artifacts --clobber
+          mkdir -p release-artifacts
+          gh release download "${{ inputs.tag }}" \
+            --pattern "*x64-setup.exe*" --pattern "latest.json" \
+            --dir release-artifacts --clobber
+          ls -la release-artifacts
 
       - name: Upload to VPS
         if: env.DEPLOY_SSH_KEY != ''
         run: |
-          $ErrorActionPreference = 'Stop'
-          $keyPath = "$env:RUNNER_TEMP\chldeploy.key"
-          [IO.File]::WriteAllText($keyPath, $env:DEPLOY_SSH_KEY + "`n")
-          # OpenSSH refuses keys readable by anyone else — strip every ACE
-          # explicitly, then grant read to ourselves only.
-          $acl = Get-Acl $keyPath
-          $acl.SetAccessRuleProtection($true, $false)
-          foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
-          $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-          $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'Read', 'Allow')))
-          Set-Acl $keyPath $acl
-          $sshOpts = @('-i', $keyPath, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=20')
-          $dst = "chldeploy@$env:DEPLOY_HOST"
-          $setup = Get-ChildItem "release-artifacts/*x64-setup.exe" | Select-Object -First 1
-          if (-not $setup) { throw 'no x64-setup.exe in release-artifacts' }
+          set -euo pipefail
+          key="$RUNNER_TEMP/chldeploy.key"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
+          chmod 600 "$key"
+          opts=(-i "$key" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          dst="chldeploy@$DEPLOY_HOST"
+          setup=$(ls release-artifacts/*x64-setup.exe | head -1)
+          [ -n "$setup" ] || { echo 'no x64-setup.exe in release-artifacts'; exit 1; }
+          name=$(basename "$setup")
           # 1) installer + signature into updates/
-          scp $sshOpts "$($setup.FullName)" "$($setup.FullName).sig" "${dst}:/var/www/chl-dl/updates/"
+          scp "${opts[@]}" "$setup" "$setup.sig" "$dst:/var/www/chl-dl/updates/"
           # 2) manifest last — flips clients onto the new version atomically-ish
-          scp $sshOpts release-artifacts/latest.json "${dst}:/var/www/chl-dl/updates/latest.json"
+          scp "${opts[@]}" release-artifacts/latest.json "$dst:/var/www/chl-dl/updates/latest.json"
           # 3) the public /download file mirrors the fresh installer
-          ssh $sshOpts $dst "cp '/var/www/chl-dl/updates/$($setup.Name)' /var/www/chl-dl/chlauncher-setup.exe"
-          Remove-Item $keyPath -Force
-          Write-Output "deployed $($setup.Name) + latest.json to $env:DEPLOY_HOST"
+          ssh "${opts[@]}" "$dst" "cp '/var/www/chl-dl/updates/$name' /var/www/chl-dl/chlauncher-setup.exe"
+          rm -f "$key"
+          echo "deployed $name + latest.json to $DEPLOY_HOST"
