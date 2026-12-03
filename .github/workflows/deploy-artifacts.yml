@@ -1,0 +1,59 @@
+# Manual rescue path: upload updater artifacts of an existing GitHub
+# Release to the VPS download host. Exists for cases where the release
+# pipeline's deploy step failed or the operator's network blocks SSH
+# (GitHub runners reach the VPS fine).
+#
+# Usage: Actions → "Deploy updater artifacts" → Run workflow → tag (v1.0.3)
+
+name: Deploy updater artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag whose artifacts to deploy (e.g. v1.0.3)'
+        required: true
+
+env:
+  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+  DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          gh release download ${{ inputs.tag }} --pattern "*x64-setup.exe*" --pattern "latest.json" --dir release-artifacts --clobber
+
+      - name: Upload to VPS
+        if: env.DEPLOY_SSH_KEY != ''
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $keyPath = "$env:RUNNER_TEMP\chldeploy.key"
+          [IO.File]::WriteAllText($keyPath, $env:DEPLOY_SSH_KEY + "`n")
+          # OpenSSH refuses keys readable by anyone else — strip every ACE
+          # explicitly, then grant read to ourselves only.
+          $acl = Get-Acl $keyPath
+          $acl.SetAccessRuleProtection($true, $false)
+          foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
+          $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+          $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'Read', 'Allow')))
+          Set-Acl $keyPath $acl
+          $sshOpts = @('-i', $keyPath, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=20')
+          $dst = "chldeploy@$env:DEPLOY_HOST"
+          $setup = Get-ChildItem "release-artifacts/*x64-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw 'no x64-setup.exe in release-artifacts' }
+          # 1) installer + signature into updates/
+          scp $sshOpts "$($setup.FullName)" "$($setup.FullName).sig" "${dst}:/var/www/chl-dl/updates/"
+          # 2) manifest last — flips clients onto the new version atomically-ish
+          scp $sshOpts release-artifacts/latest.json "${dst}:/var/www/chl-dl/updates/latest.json"
+          # 3) the public /download file mirrors the fresh installer
+          ssh $sshOpts $dst "cp '/var/www/chl-dl/updates/$($setup.Name)' /var/www/chl-dl/chlauncher-setup.exe"
+          Remove-Item $keyPath -Force
+          Write-Output "deployed $($setup.Name) + latest.json to $env:DEPLOY_HOST"
