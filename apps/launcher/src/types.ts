@@ -1084,3 +1084,19 @@ export interface StreamStatsDetail {
   session: StreamSession;
   games: GameSummary[];
 }
+
+export interface ViewerProfile {
+  key: string;
+  nick: string;
+  avatar_url: string;
+  first_seen_ms: number;
+  last_seen_ms: number;
+  streams: number;
+  last_stream_id: string;
+  streak_days: number;
+  last_day: number;
+  coins: number;
+  gifts: number;
+  comments: number;
+  likes: number;
+}

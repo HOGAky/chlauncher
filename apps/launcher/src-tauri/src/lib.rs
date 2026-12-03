@@ -43,6 +43,7 @@ pub mod scheduler;
 pub mod secrets;
 pub mod settings;
 pub mod stream_stats;
+pub mod viewers;
 pub mod subathon;
 pub mod timed;
 pub mod tts;
@@ -216,7 +217,7 @@ pub fn run() {
             let overlay_write_token = Arc::new(std::sync::RwLock::new(overlay_write_token));
             // Stream-goal counters — counted on raw events in the mapper
             // loop, rendered by /overlay/goals via /goals.json.
-            let goals = goals::GoalTracker::new(settings.clone(), hub.clone(), overlay_tx.clone());
+            let goals = goals::GoalTracker::new(settings.clone(), hub.clone(), overlay_tx.clone(), game_events.clone());
             // Chat polls — votes counted on raw comments; the winner is
             // re-injected into the ingest pipeline as a synthetic `poll`
             // event so trigger rules can act on it.
@@ -246,6 +247,9 @@ pub fn run() {
             // Stream session statistics («Рост эфира») — per-minute counters
             // persisted to <data>/stream_stats/, powers the «Статистика» page.
             let stream_stats = stream_stats::StreamStats::new(&data_dir);
+            // Viewer profiles — long-term memory of stream regulars
+            // (<data>/viewers.json, debounce-persisted every 10 s).
+            let viewer_book = viewers::ViewerBook::new(&data_dir);
             {
                 let pts = points.clone();
                 tauri::async_runtime::spawn(async move {
@@ -456,6 +460,7 @@ pub fn run() {
                 points: points.clone(),
                 games: builtin.clone(),
                 stats: stream_stats.clone(),
+                viewer_book: viewer_book.clone(),
                 mc: mc.clone(),
                 adapter_key: adapter_key.clone(),
                 overlay_token: overlay_token.clone(),
@@ -482,6 +487,7 @@ pub fn run() {
                     hype.clone(),
                     points.clone(),
                     stream_stats.clone(),
+                    viewer_book.clone(),
                     builtin.clone(),
                     game_events.clone(),
                     raw_stream_tx.clone(),
@@ -718,6 +724,8 @@ pub fn run() {
             commands::game_results,
             commands::stream_stats_list,
             commands::stream_stats_get,
+            commands::viewers_top,
+            commands::viewers_count,
             commands::pack_manifest,
             commands::pack_admin_list,
             commands::save_pack_manifest,
@@ -1021,6 +1029,7 @@ async fn mapper_loop(
     hype: Arc<hype::HypeTracker>,
     points: Arc<points::ViewerPoints>,
     stats: Arc<stream_stats::StreamStats>,
+    viewer_book: Arc<viewers::ViewerBook>,
     games: Arc<builtin_games::BuiltinGames>,
     game_events: broadcast::Sender<RawStreamEvent>,
     raw_stream: broadcast::Sender<RawStreamEvent>,
@@ -1059,6 +1068,10 @@ async fn mapper_loop(
             .filter(|s| s.status == "running")
             .map(|s| s.game_id);
         stats.note_raw(&raw, active_game).await;
+        // Viewer profiles — keyed by the current stream session id; the
+        // simulator is filtered inside (test events must not pollute).
+        let stream_id = stats.current_session_id().await.unwrap_or_default();
+        viewer_book.note_raw(&raw, &stream_id).await;
         let slug = active_slug
             .lock()
             .await

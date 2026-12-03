@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import * as api from '../api';
-import type { GameSummary, StreamSessionRow, StreamStatsDetail } from '../types';
+import type { GameSummary, StreamSessionRow, StreamStatsDetail, ViewerProfile } from '../types';
 import { humanError } from '../errorMessages';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
@@ -80,7 +80,101 @@ function MiniChart({
   );
 }
 
+
+/** Вкладка «Зрители» — долгосрочные профили постоянных зрителей. */
+function ViewersTab() {
+  const [by, setBy] = useState<'coins' | 'streams' | 'streak' | 'recent'>('coins');
+  const [rows, setRows] = useState<ViewerProfile[]>([]);
+  const [total, setTotal] = useState(0);
+
+  useVisibleInterval(() => {
+    api.viewersTop(by, 50).then(setRows).catch(() => {});
+    api.viewersCount().then(setTotal).catch(() => {});
+  }, 15_000);
+
+  const fmtSeen = (ms: number) => {
+    const d = new Date(ms);
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+
+  const SORTS: [typeof by, string][] = [
+    ['coins', 'По монетам'],
+    ['streams', 'По эфирам'],
+    ['streak', 'По серии дней'],
+    ['recent', 'Недавние'],
+  ];
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <CardTitle className="text-sm">Зрители — всего профилей: {total}</CardTitle>
+          <div className="flex gap-1">
+            {SORTS.map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setBy(key)}
+                className={cn(
+                  'rounded-md px-2 py-1 text-xs transition-colors',
+                  by === key ? 'bg-primary/15 text-primary font-medium' : 'text-muted-foreground hover:bg-secondary/60'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">
+            Профили появятся после первого живого эфира (симулятор не считается).
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] text-muted-foreground">
+                <th className="pb-1 font-medium"></th>
+                <th className="pb-1 font-medium">Ник</th>
+                <th className="pb-1 font-medium">Эфиров</th>
+                <th className="pb-1 font-medium">Серия дней</th>
+                <th className="pb-1 font-medium">Монеты</th>
+                <th className="pb-1 font-medium">Комментарии</th>
+                <th className="pb-1 font-medium">Последний визит</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((v) => (
+                <tr key={v.key} className="border-t border-border/50">
+                  <td className="py-1.5 w-9">
+                    {v.avatar_url ? (
+                      <img
+                        src={v.avatar_url}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="h-6 w-6 rounded-full"
+                        onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
+                      />
+                    ) : null}
+                  </td>
+                  <td>{v.nick || v.key}</td>
+                  <td>{v.streams}</td>
+                  <td>{v.streak_days}</td>
+                  <td>{v.coins}</td>
+                  <td>{v.comments}</td>
+                  <td className="text-muted-foreground">{fmtSeen(v.last_seen_ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function HistoryPage() {
+  const [tab, setTab] = useState<'streams' | 'viewers'>('streams');
   const [rows, setRows] = useState<StreamSessionRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<StreamStatsDetail | null>(null);
@@ -155,28 +249,39 @@ export default function HistoryPage() {
     return detail.games.reduce((a, b) => (b.coins_per_hour > a.coins_per_hour ? b : a)).game;
   }, [detail]);
 
-  if (rows.length === 0 && !error) {
-    return (
-      <div className="space-y-4">
+  const emptyStreams = rows.length === 0 && !error;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-4">
         <h1 className="text-lg font-semibold flex items-center gap-2">
           <BarChart3 size={18} /> Статистика
         </h1>
+        <div className="flex gap-1">
+          {(['streams', 'viewers'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={cn(
+                'rounded-md px-3 py-1 text-sm transition-colors',
+                tab === t ? 'bg-primary/15 text-primary font-medium' : 'text-muted-foreground hover:bg-secondary/60'
+              )}
+            >
+              {t === 'streams' ? 'Эфиры' : 'Зрители'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && <div className="text-sm text-destructive">{error}</div>}
+      {tab === 'viewers' && <ViewersTab />}
+      {tab === 'streams' && emptyStreams && (
         <Card>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
             Статистика появится после первого эфира. Проверить можно через Симулятор.
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <h1 className="text-lg font-semibold flex items-center gap-2">
-        <BarChart3 size={18} /> Статистика
-      </h1>
-      {error && <div className="text-sm text-destructive">{error}</div>}
-      <div className="grid grid-cols-[280px_1fr] gap-4 items-start">
+      )}
+      {tab === 'streams' && !emptyStreams && <div className="grid grid-cols-[280px_1fr] gap-4 items-start">
         {/* Список эфиров */}
         <div className="space-y-2">
           {rows.map((r) => (
@@ -324,7 +429,7 @@ export default function HistoryPage() {
             )}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

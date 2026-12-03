@@ -78,6 +78,8 @@ pub struct AppState {
     pub games: Arc<crate::builtin_games::BuiltinGames>,
     /// Per-minute stream statistics («Статистика» page).
     pub stats: Arc<crate::stream_stats::StreamStats>,
+    /// Long-term viewer profiles («Зрители» tab).
+    pub viewer_book: Arc<crate::viewers::ViewerBook>,
     /// Managed Paper server lifecycle (§9).
     pub mc: Arc<crate::minecraft::MinecraftManager>,
     /// Shared adapter key for `hello_adapter` validation (§10.1).
@@ -802,6 +804,22 @@ pub async fn stream_stats_get(id: String, state: State<'_, AppState>) -> Result<
     }
     let (session, games) = state.stats.get(&id).await.ok_or("NOT_FOUND")?;
     Ok(json!({ "session": session, "games": games }))
+}
+
+/// Top viewer profiles for the «Зрители» tab. `by` is one of
+/// coins/streams/streak/recent; limit is capped at 200.
+#[tauri::command]
+pub async fn viewers_top(by: String, limit: u32, state: State<'_, AppState>) -> Result<Value, String> {
+    if !matches!(by.as_str(), "coins" | "streams" | "streak" | "recent") || limit == 0 || limit > 200 {
+        return Err("INVALID_ARG".into());
+    }
+    Ok(json!(state.viewer_book.top(&by, limit as usize).await))
+}
+
+/// Total number of viewer profiles.
+#[tauri::command]
+pub async fn viewers_count(state: State<'_, AppState>) -> Result<Value, String> {
+    Ok(json!(state.viewer_book.count().await))
 }
 
 /// Effective manifest of a pack for the library's manifest editor —
