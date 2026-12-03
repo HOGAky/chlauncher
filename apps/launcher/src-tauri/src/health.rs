@@ -29,6 +29,9 @@ pub struct HealthInputs {
     pub overlay_port_up: bool,
     pub service_error: Option<String>,
     pub tts_muted: bool,
+    /// Последняя ошибка синтеза/проигрывания TTS (сбрасывается первой
+    /// успешной фразой) — иначе тишина в эфире невидима для стримера.
+    pub tts_error: Option<String>,
     pub game_session_active: bool,
     /// Окно `overlay-overlay-game-<id>` существует.
     pub game_window_present: bool,
@@ -110,6 +113,9 @@ pub fn evaluate(inputs: &HealthInputs, now_s: i64) -> HealthReport {
     if inputs.tts_muted {
         checks.push(check("tts", "warn", "Озвучка выключена (mute)"));
     }
+    if let Some(e) = &inputs.tts_error {
+        checks.push(check("tts_error", "warn", format!("Озвучка: {e}")));
+    }
 
     // --- game window ---
     if inputs.game_session_active && !inputs.game_window_present {
@@ -156,6 +162,7 @@ mod tests {
             overlay_port_up: true,
             service_error: None,
             tts_muted: false,
+            tts_error: None,
             game_session_active: false,
             game_window_present: false,
         }

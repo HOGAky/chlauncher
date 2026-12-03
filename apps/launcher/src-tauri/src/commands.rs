@@ -846,6 +846,7 @@ pub async fn stream_health(state: State<'_, AppState>, app: tauri::AppHandle) ->
         overlay_port_up: state.overlay_port.lock().await.is_some(),
         service_error: state.service_error.lock().await.clone(),
         tts_muted: state.tts.is_muted(),
+        tts_error: state.tts.last_error(),
         game_session_active: active.is_some(),
         game_window_present: window_present,
     };
