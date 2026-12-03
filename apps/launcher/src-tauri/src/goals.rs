@@ -40,6 +40,10 @@ pub struct GoalTracker {
     settings: Arc<Mutex<SettingsStore>>,
     hub: Arc<EventHub>,
     overlay_tx: broadcast::Sender<OverlayFrame>,
+    /// Broadcast toward built-in game pages — a completed goal is injected
+    /// here (NOT into raw_tx) so games can react with `{"event":"goal"}`
+    /// rules without the mapper re-counting the goal itself.
+    game_events: broadcast::Sender<RawStreamEvent>,
     state: Mutex<HashMap<String, Runtime>>,
     /// Last seen authoritative room like-total (`RawStreamEvent.like_total`).
     /// Batch sums drift whenever a like event drops; the room total is
@@ -54,11 +58,13 @@ impl GoalTracker {
         settings: Arc<Mutex<SettingsStore>>,
         hub: Arc<EventHub>,
         overlay_tx: broadcast::Sender<OverlayFrame>,
+        game_events: broadcast::Sender<RawStreamEvent>,
     ) -> Arc<Self> {
         Arc::new(Self {
             settings,
             hub,
             overlay_tx,
+            game_events,
             state: Mutex::new(HashMap::new()),
             like_baseline: Mutex::new(0),
         })
@@ -191,6 +197,29 @@ impl GoalTracker {
         } else {
             self.hub.dispatch(ev);
         }
+        // Built-in game pages listen on `game_events`, not on the hub —
+        // without this the goal completion was invisible to them. Sent
+        // here and NOT into raw_tx: the mapper must never re-count it.
+        let _ = self.game_events.send(RawStreamEvent {
+            source: "goals".into(),
+            event_kind: "goal".into(),
+            user: String::new(),
+            unique_id: String::new(),
+            avatar_url: String::new(),
+            raw_name: goal.label.clone(),
+            amount: 1,
+            count: 1,
+            coins: 0,
+            gift_id: None,
+            vip: false,
+            like_total: 0,
+            fan_level: 0,
+            is_moderator: false,
+            is_superfan: false,
+            reply_to: String::new(),
+            ts_ms: crate::types::now_ms(),
+            event_id: uuid::Uuid::new_v4().to_string(),
+        });
     }
 }
 
@@ -223,13 +252,18 @@ mod tests {
     use crate::types::StreamGoal;
     use tokio::sync::broadcast;
 
-    fn fixture() -> (Arc<GoalTracker>, Arc<EventHub>) {
+    fn fixture() -> (Arc<GoalTracker>, Arc<EventHub>, broadcast::Receiver<RawStreamEvent>) {
         let dir = std::env::temp_dir().join(format!("goals-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let settings = Arc::new(Mutex::new(SettingsStore::load(&dir)));
         let hub = Arc::new(EventHub::new());
         let (otx, _rx) = broadcast::channel(16);
-        (GoalTracker::new(settings, hub.clone(), otx), hub)
+        let (gtx, grx) = broadcast::channel(16);
+        (
+            GoalTracker::new(settings, hub.clone(), otx, gtx),
+            hub,
+            grx,
+        )
     }
 
     async fn set_goals(t: &Arc<GoalTracker>, goals: Vec<StreamGoal>) {
@@ -262,7 +296,7 @@ mod tests {
 
     #[tokio::test]
     async fn goal_completes_once_and_latches() {
-        let (tracker, hub) = fixture();
+        let (tracker, hub, _grx) = fixture();
         let mut rx = hub.tx.subscribe();
         set_goals(
             &tracker,
@@ -308,8 +342,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn completion_reaches_game_events_exactly_once() {
+        let (tracker, _hub, mut grx) = fixture();
+        set_goals(
+            &tracker,
+            vec![StreamGoal {
+                id: "g1".into(),
+                label: "5 лайков".into(),
+                event_kind: "like".into(),
+                match_value: String::new(),
+                target: 5,
+                action: String::new(),
+                ..Default::default()
+            }],
+        )
+        .await;
+        tracker.note_raw(&raw("like", "", 5, 0)).await;
+        let ev = grx.try_recv().expect("one goal event expected");
+        assert_eq!(ev.event_kind, "goal");
+        assert_eq!(ev.source, "goals");
+        assert_eq!(ev.raw_name, "5 лайков");
+        assert!(grx.try_recv().is_err(), "exactly one event");
+        // Повторные события после достижения цели ничего не шлют.
+        tracker.note_raw(&raw("like", "", 50, 0)).await;
+        assert!(grx.try_recv().is_err(), "latched — no re-fire");
+    }
+
+    #[tokio::test]
     async fn matching_respects_kind_source_and_substring() {
-        let (tracker, _hub) = fixture();
+        let (tracker, _hub, _grx) = fixture();
         set_goals(
             &tracker,
             vec![StreamGoal {
@@ -331,7 +392,7 @@ mod tests {
 
     #[tokio::test]
     async fn coin_goal_sums_coins_not_count() {
-        let (tracker, _hub) = fixture();
+        let (tracker, _hub, _grx) = fixture();
         set_goals(
             &tracker,
             vec![StreamGoal {

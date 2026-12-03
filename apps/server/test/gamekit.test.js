@@ -191,3 +191,17 @@ test('helpers: leaderboard order, fmtTime, fmtNum', () => {
   assert.equal(fmtNum(999), '999');
   assert.equal(fmtNum(1500), '1.5k');
 });
+
+test('goal events reach games: event:"goal" + contains matches, gift does not (§7)', () => {
+  // Stream-goal completions are injected into the game_events broadcast as
+  // synthetic {source:'goals', event_kind:'goal', raw_name:<label>} — the
+  // engine must match them by event+contains like any other rule input.
+  const e = new Engine(cfg([{ event: 'goal', match: { contains: 'лайк' }, action: { type: 'spawn', value: 1 } }]));
+  e.feed(ev({ source: 'goals', event_kind: 'goal', user: '', raw_name: '5 лайков', coins: 0, count: 1 }));
+  const acts = e.pump();
+  assert.equal(acts.length, 1);
+  assert.equal(acts[0].type, 'spawn');
+  // A regular gift must NOT trip the goal rule.
+  e.feed(ev({ event_kind: 'gift', raw_name: '5 лайков' }));
+  assert.equal(e.pump().length, 0);
+});
