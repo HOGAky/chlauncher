@@ -842,6 +842,7 @@ export const streamStatsGet = (id: string) =>
 export const viewersTop = (by: 'coins' | 'streams' | 'streak' | 'recent', limit = 50) =>
   cmd<import('./types').ViewerProfile[]>('viewers_top', { by, limit });
 export const viewersCount = () => cmd<number>('viewers_count');
+export const streamHealth = () => cmd<import('./types').HealthReport>('stream_health');
 
 /** Effective manifest of a pack — the manifest editor's starting point. */
 export const packManifest = (gameId: string) =>

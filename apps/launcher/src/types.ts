@@ -1100,3 +1100,13 @@ export interface ViewerProfile {
   comments: number;
   likes: number;
 }
+
+export interface HealthCheck {
+  id: string;
+  level: 'ok' | 'warn' | 'bad' | 'idle';
+  text: string;
+}
+export interface HealthReport {
+  level: 'ok' | 'warn' | 'bad' | 'idle';
+  checks: HealthCheck[];
+}

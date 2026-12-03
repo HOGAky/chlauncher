@@ -8,11 +8,113 @@ import { EyeOff, LogOut, ClipboardCopy, Radio, KeyRound } from 'lucide-react';
 import { useApp } from '../App';
 import * as api from '../api';
 import { humanError } from '../errorMessages';
-import { maskEmail } from '../lib/utils';
-import type { IntegrationStatus } from '../types';
+import { maskEmail, useVisibleInterval } from '../lib/utils';
+import type { HealthReport, IntegrationStatus } from '../types';
 import { Switch } from './ui/switch';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
+
+/** Короткий двойной сигнал через WebAudio — без аудио-файлов. */
+function beepTwice() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    [0, 0.22].forEach((at) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.12, ctx.currentTime + at);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + at + 0.16);
+      osc.start(ctx.currentTime + at);
+      osc.stop(ctx.currentTime + at + 0.17);
+    });
+    setTimeout(() => void ctx.close(), 900);
+  } catch {
+    /* звук недоступен — точка всё равно краснеет */
+  }
+}
+
+/** Цветная точка здоровья эфира: опрос 5 с, поповер с проверками, сигнал при сбое. */
+function HealthDot() {
+  const [report, setReport] = useState<HealthReport | null>(null);
+  const [open, setOpen] = useState(false);
+  const [beepOn, setBeepOn] = useState(() => localStorage.getItem('chl.healthBeep') !== '0');
+  const ref = useRef<HTMLDivElement>(null);
+  const lastBeep = useRef(0);
+  const prevLevel = useRef<string | null>(null);
+
+  useVisibleInterval(() => {
+    api
+      .streamHealth()
+      .then((r) => {
+        // Сигнал — только на ПЕРЕХОДЕ в bad, не чаще раза в 60 с.
+        if (r.level === 'bad' && prevLevel.current !== null && prevLevel.current !== 'bad') {
+          const now = Date.now();
+          if (beepOn && now - lastBeep.current > 60_000) {
+            lastBeep.current = now;
+            beepTwice();
+          }
+        }
+        prevLevel.current = r.level;
+        setReport(r);
+      })
+      .catch(() => {});
+  }, 5_000);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const toggleBeep = (on: boolean) => {
+    setBeepOn(on);
+    localStorage.setItem('chl.healthBeep', on ? '1' : '0');
+  };
+
+  const color =
+    report?.level === 'bad'
+      ? 'bg-red-500'
+      : report?.level === 'warn'
+        ? 'bg-yellow-400'
+        : report?.level === 'ok'
+          ? 'bg-green-500'
+          : 'bg-zinc-500';
+  const checkColor = (lvl: string) =>
+    lvl === 'bad' ? 'bg-red-500' : lvl === 'warn' ? 'bg-yellow-400' : lvl === 'ok' ? 'bg-green-500' : 'bg-zinc-500';
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        title="Здоровье эфира"
+        className={`h-2.5 w-2.5 rounded-full ${color} transition-colors`}
+      />
+      {open && report && (
+        <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-lg border border-border bg-card p-3 shadow-xl">
+          <div className="text-xs font-medium mb-2">Здоровье эфира</div>
+          <div className="flex flex-col gap-1.5">
+            {report.checks.map((c) => (
+              <div key={c.id} className="flex items-start gap-2 text-xs">
+                <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${checkColor(c.level)}`} />
+                <span className="text-muted-foreground">{c.text}</span>
+              </div>
+            ))}
+          </div>
+          <label className="mt-3 flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground cursor-pointer select-none">
+            Звуковой сигнал при сбое
+            <Switch checked={beepOn} onCheckedChange={toggleBeep} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Header() {
   const { email, streamerMode, setStreamerMode, clearSession, subscription, boot } = useApp();
@@ -219,6 +321,7 @@ export default function Header() {
             </div>
           )}
         </div>
+        <HealthDot />
       </div>
       <div className="flex items-center gap-4">
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">

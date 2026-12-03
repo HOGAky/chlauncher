@@ -42,6 +42,7 @@ pub mod roblox_bridge;
 pub mod scheduler;
 pub mod secrets;
 pub mod settings;
+pub mod health;
 pub mod stream_stats;
 pub mod viewers;
 pub mod subathon;
@@ -726,6 +727,7 @@ pub fn run() {
             commands::stream_stats_get,
             commands::viewers_top,
             commands::viewers_count,
+            commands::stream_health,
             commands::pack_manifest,
             commands::pack_admin_list,
             commands::save_pack_manifest,

@@ -822,6 +822,37 @@ pub async fn viewers_count(state: State<'_, AppState>) -> Result<Value, String> 
     Ok(json!(state.viewer_book.count().await))
 }
 
+/// Stream health report for the header dot — pure evaluation over
+/// already-known state, deliberately no HTTP/TCP probes (the dot polls
+/// every 5 s; probing on that cadence would be self-inflicted load).
+#[tauri::command]
+pub async fn stream_health(state: State<'_, AppState>, app: tauri::AppHandle) -> Result<Value, String> {
+    let snap = state.integrations.snapshot().await;
+    let tiktok: crate::types::IntegrationStatus =
+        serde_json::from_value(snap["tiktok"].clone()).unwrap_or_default();
+    let last_activity = snap["tiktok_last_activity"].as_i64();
+    let active = state.games.status().active;
+    let window_present = match &active {
+        Some(info) => {
+            let label = format!("overlay-overlay-game-{}", info.game_id);
+            app.get_webview_window(&label).is_some()
+        }
+        None => false,
+    };
+    let inputs = crate::health::HealthInputs {
+        tiktok,
+        tiktok_last_activity_s: last_activity,
+        last_event_ms: state.stats.last_event_ms().await,
+        overlay_port_up: state.overlay_port.lock().await.is_some(),
+        service_error: state.service_error.lock().await.clone(),
+        tts_muted: state.tts.is_muted(),
+        game_session_active: active.is_some(),
+        game_window_present: window_present,
+    };
+    let now_s = crate::types::now_ms() as i64 / 1000;
+    Ok(json!(crate::health::evaluate(&inputs, now_s)))
+}
+
 /// Effective manifest of a pack for the library's manifest editor —
 /// `{id, dir_name, user_pack, overridden, manifest}` where `manifest` is
 /// the merged view (user patch over bundled defaults).
