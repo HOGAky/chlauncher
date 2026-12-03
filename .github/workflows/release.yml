@@ -245,7 +245,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p release-artifacts
-          gh release download "${{ github.ref_name }}" \
+          gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" \
             --pattern "*x64-setup.exe*" --pattern "latest.json" \
             --dir release-artifacts --clobber
 
