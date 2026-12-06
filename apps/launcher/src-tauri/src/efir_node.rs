@@ -121,6 +121,57 @@ fn deploy(bundle: &Path, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Убить node.exe прошлого запуска лаунчера (зомби после taskkill /F).
+/// Безопасность: pid писали мы сами + образ обязан быть node.exe.
+#[cfg(windows)]
+fn reap_zombies(data_dir: &Path) {
+    let Ok(pid_s) = std::fs::read_to_string(data_dir.join("efir-timer").join("node.pid")) else {
+        return;
+    };
+    let Ok(pid) = pid_s.trim().parse::<u32>() else { return };
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    use windows_sys::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE || snap.is_null() {
+            return;
+        }
+        let mut pe: PROCESSENTRY32W = std::mem::zeroed();
+        pe.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut is_node = false;
+        if Process32FirstW(snap, &mut pe) != 0 {
+            loop {
+                if pe.th32ProcessID == pid {
+                    // szExeFile — UTF-16 без гарантии нуль-терминации на полной длине.
+                    let end = pe.szExeFile.iter().position(|c| *c == 0).unwrap_or(260);
+                    let name = String::from_utf16_lossy(&pe.szExeFile[..end]).to_lowercase();
+                    is_node = name.contains("node");
+                    break;
+                }
+                if Process32NextW(snap, &mut pe) == 0 {
+                    break;
+                }
+            }
+        }
+        windows_sys::Win32::Foundation::CloseHandle(snap);
+        if is_node {
+            let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+            if !h.is_null() {
+                TerminateProcess(h, 1);
+                windows_sys::Win32::Foundation::CloseHandle(h);
+                tracing::info!(pid, "efir-timer: зомби прошлого запуска убит");
+            }
+        }
+    }
+    let _ = std::fs::remove_file(data_dir.join("efir-timer").join("node.pid"));
+}
+
+#[cfg(not(windows))]
+fn reap_zombies(_data_dir: &Path) {}
+
 /// Выбор порта: сначала сохранённый в `<data>/efir-timer/port` (стабильные
 /// ссылки в OBS между перезапусками), затем скан вверх от BASE_PORT.
 /// `bad` — порты, на которых процесс уже умирал этой сессией (зомби-метки).
@@ -166,6 +217,11 @@ impl EfirNode {
     /// Супервизор: держит процесс живым, рестартует с backoff.
     /// Запускается один раз из setup.
     pub async fn supervise(self: Arc<Self>) {
+        // Зомби-прошлых-запусков: kill_on_drop не срабатывает при taskkill /F,
+        // иначе зомби копятся и порт дрейфует вверх каждый рестарт, ломая
+        // OBS-ссылки. pid-файл пишем сами — чужой процесс не пострадает;
+        // имя образа проверяем от переиспользования PID.
+        reap_zombies(&self.data_dir);
         let mut backoff = 2u64;
         loop {
             match self.clone().spawn_once().await {
@@ -267,6 +323,9 @@ impl EfirNode {
             return Err("efir-timer не ответил на /api/state за 5с".into());
         }
         save_port(&self.data_dir, port);
+        if let Some(id) = child.id() {
+            let _ = std::fs::write(self.data_dir.join("efir-timer").join("node.pid"), id.to_string());
+        }
         self.fail_streak.store(0, Ordering::Relaxed);
         if let Ok(mut g) = self.last_error.lock() {
             g.clear();

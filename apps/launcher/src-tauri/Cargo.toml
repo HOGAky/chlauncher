@@ -42,6 +42,11 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # OS credential store for secrets (§P0.5) — Windows Credential Manager
 # (DPAPI-backed) here, Keychain/Secret Service elsewhere.
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+] }
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
 # OS-level machine GUID → the HWID bound to the subscription.
 machine-uid = "0.5"
