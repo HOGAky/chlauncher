@@ -867,6 +867,8 @@ export const packAdminList = () =>
 export interface EfirNodeState {
   running: boolean;
   port: number;
+  failStreak?: number;
+  lastError?: string;
   state: null | {
     t: number; oppT: number; running: boolean; frozen: boolean;
     reversed: boolean; ruined: boolean; mult: number; debuff: number;

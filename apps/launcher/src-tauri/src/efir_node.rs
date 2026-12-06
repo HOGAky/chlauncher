@@ -34,6 +34,11 @@ pub struct EfirNode {
     data_dir: PathBuf,
     /// Порты, где процесс умирал сразу (занято зомби) — не выбирать снова.
     bad_ports: std::sync::Mutex<std::collections::HashSet<u16>>,
+    /// Подряд идущие неудачи запуска — UI отличает «запускается» от
+    /// «не поднимается» (node.exe нет, порты заняты, антивирус ест).
+    pub fail_streak: std::sync::atomic::AtomicU32,
+    /// Последняя ошибка запуска — показывается в UI как есть.
+    pub last_error: std::sync::Mutex<String>,
 }
 
 /// Бандл в ресурсах (`<exe>/resources/efir-timer`) или dev-раскладке
@@ -144,6 +149,8 @@ impl EfirNode {
             spawn_lock: Mutex::new(()),
             data_dir,
             bad_ports: std::sync::Mutex::new(std::collections::HashSet::new()),
+            fail_streak: std::sync::atomic::AtomicU32::new(0),
+            last_error: std::sync::Mutex::new(String::new()),
         })
     }
 
@@ -170,6 +177,11 @@ impl EfirNode {
                 Err(e) => {
                     tracing::warn!(error = %e, "efir-timer: не удалось запустить");
                     self.port.store(0, Ordering::Relaxed);
+                    self.fail_streak
+                        .fetch_add(1, Ordering::Relaxed);
+                    if let Ok(mut g) = self.last_error.lock() {
+                        *g = e;
+                    }
                     backoff = (backoff * 2).min(120);
                 }
             }
@@ -255,6 +267,10 @@ impl EfirNode {
             return Err("efir-timer не ответил на /api/state за 5с".into());
         }
         save_port(&self.data_dir, port);
+        self.fail_streak.store(0, Ordering::Relaxed);
+        if let Ok(mut g) = self.last_error.lock() {
+            g.clear();
+        }
         self.port.store(port, Ordering::Relaxed);
         tracing::info!(port, "efir-timer запущен");
         // Ждём завершения процесса — supervise перезапустит с backoff.

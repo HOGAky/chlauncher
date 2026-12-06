@@ -116,6 +116,10 @@ struct OverlayState {
     /// Raw event broadcast — forwarded to `/ws` clients subscribed to
     /// the `raw` channel (widget library).
     raw: broadcast::Sender<RawStreamEvent>,
+    /// Ingest channel — `/debug/inject` feeds synthetic events into the
+    /// real pipeline (same path as the Simulator/TikTok) so widget and
+    /// efir-timer behaviour can be tested end-to-end with curl.
+    raw_inject: tokio::sync::mpsc::Sender<RawStreamEvent>,
     /// EFIR timer JSON frames: tick/alert/spin/bonus_roll/settings.
     timer: broadcast::Sender<serde_json::Value>,
     /// Engine handle — snapshot replays state+cfg to late subscribers.
@@ -433,11 +437,14 @@ pub async fn start_overlay_server(
     tts: Arc<crate::tts::Tts>,
     // App data dir — user game packs live in `<data>/games`.
     data_dir: PathBuf,
+    // Ingest sender for `/debug/inject` (write-token guarded).
+    raw_inject: tokio::sync::mpsc::Sender<RawStreamEvent>,
 ) -> std::io::Result<(u16, bool)> {
     let state = OverlayState {
         hub,
         frames,
         token,
+        raw_inject,
         write_token,
         gifts_dir: gifts_dir(),
         media_dir,
@@ -527,6 +534,7 @@ pub async fn start_overlay_server(
         .route("/overlay-close", get(overlay_close))
         .route("/overlay-drag", post(overlay_drag))
         .route("/timer/cmd", post(timer_cmd))
+        .route("/debug/inject", post(debug_inject))
         .route("/anim/cfg", get(serve_anim_cfg))
         .route("/health", get(|| async { "ok" }))
         .route("/ws", get(ws_upgrade))
@@ -557,6 +565,31 @@ pub async fn start_overlay_server(
 /// Тело: `{action, secs?, rouletteId?, index?, durS?}` — те же действия,
 /// что и Tauri-команды `efirtimer_*` (пульт — внешняя страница, invoke там
 /// недоступен, поэтому управление идёт по HTTP на тот же движок).
+/// POST /debug/inject — synthetic RawStreamEvent into the ingest pipeline.
+/// Same shape as `simulate_event` but reachable over loopback HTTP, which
+/// makes widget/efir-timer end-to-end tests scriptable (curl). Write-token
+/// guarded — a leaked read-only widget URL cannot forge stream events.
+async fn debug_inject(
+    headers: axum::http::HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    State(st): State<OverlayState>,
+    Json(mut raw): Json<RawStreamEvent>,
+) -> Response {
+    if !write_ok(&headers, &q, &st) {
+        return (StatusCode::FORBIDDEN, "overlay write token required (?w=…)").into_response();
+    }
+    if raw.ts_ms == 0 {
+        raw.ts_ms = crate::types::now_ms();
+    }
+    if raw.count < 1 {
+        raw.count = 1;
+    }
+    match st.raw_inject.send(raw).await {
+        Ok(()) => (StatusCode::OK, "injected").into_response(),
+        Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, "ingest closed").into_response(),
+    }
+}
+
 async fn timer_cmd(
     headers: axum::http::HeaderMap,
     Query(q): Query<HashMap<String, String>>,

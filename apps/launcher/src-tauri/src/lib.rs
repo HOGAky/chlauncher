@@ -302,6 +302,7 @@ pub fn run() {
                 efirtimer.clone(),
                 tts.clone(),
                 data_dir.clone(),
+                raw_tx.clone(),
             )) {
                 Ok((port, fell_back)) => {
                     if fell_back {

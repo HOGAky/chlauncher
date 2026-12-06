@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file TimerPage.tsx
  * Пульт EFIR-таймера. Движок — node-процесс из архива (efir_node.rs),
  * события приходят из пайплайна лаунчера (gift/like/sub/чат-команды),
@@ -99,13 +99,26 @@ export default function TimerPage() {
         <h1 className="text-xl font-semibold">Таймер эфира</h1>
         {st && (
           <Badge variant={st.running ? "success" : "outline"}>
-            {st.running ? `движок работает · :${st.port}` : 'движок запускается…'}
+            {st.running
+              ? `движок работает · :${st.port}`
+              : (st.failStreak ?? 0) > 2
+                ? 'движок не запускается'
+                : 'движок запускается…'}
           </Badge>
         )}
       </div>
 
       {error && (
         <div className="text-sm text-red-500 border border-red-500/40 rounded-md px-3 py-2">{error}</div>
+      )}
+
+      {st && !st.running && (st.failStreak ?? 0) > 2 && (
+        <div className="text-sm text-amber-500 border border-amber-500/40 rounded-md px-3 py-2">
+          Движок таймера не может запуститься ({st.failStreak} попыток)
+          {st.lastError ? `: ${st.lastError}` : ''}. Частые причины — антивирус
+          блокирует node.exe или заняты локальные порты. Подробности — в
+          node.log в папке данных приложения.
+        </div>
       )}
 
       <Card>

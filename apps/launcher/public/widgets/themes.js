@@ -6,7 +6,9 @@
    ============================================================ */
 window.TTW = (function () {
 
-  const GF = 'https://fonts.googleapis.com/css2?';
+  // Локальная копия шрифтов (/widgets/fonts/fonts.css) — googleapis у части
+  // СНГ-пользователей висит и неделями недоступен; query-хвост игнорируется.
+  const GF = '/widgets/fonts/fonts.css?';
 
   // Заготовки текстовых эффектов
   const CHROME_TEXT = `

@@ -2500,9 +2500,21 @@ pub async fn efir_node_state(state: State<'_, AppState>) -> Result<Value, String
     let page = |name: &str| {
         (port != 0).then(|| format!("http://127.0.0.1:{port}/{name}"))
     };
+    let fail_streak = state
+        .efir_node
+        .fail_streak
+        .load(std::sync::atomic::Ordering::Relaxed);
+    let last_error = state
+        .efir_node
+        .last_error
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default();
     Ok(json!({
         "running": port != 0,
         "port": port,
+        "failStreak": fail_streak,
+        "lastError": last_error,
         "state": snap.and_then(|v| v["state"].clone().into()),
         "urls": {
             "timer": page("timer.html"),

@@ -768,6 +768,14 @@ export default function TtsPage() {
               <option value="device">Устройство (колонки/наушники)</option>
               <option value="overlay">Оверлей /overlay/tts (звук попадает в OBS)</option>
             </select>
+            {cfg.output === 'overlay' && (
+              <span className="text-xs text-amber-500">
+                При выводе в оверлей звук слышен только в OBS — добавьте
+                browser-источник /overlay/tts (URL копируется на странице
+                «Интеграции»). Для проверки звука на компьютере
+                переключите на «Устройство».
+              </span>
+            )}
           </label>
         </CardContent>
       </Card>
