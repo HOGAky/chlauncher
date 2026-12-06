@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ПУЛЬТ</title>
+<style>
+  :root{--surface:#17112c;--text:#f5f3ff;--primary:#8b5cf6;--secondary:#c4b5fd;--font:"Montserrat",system-ui,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--surface);color:var(--text);font-family:var(--font);padding:14px;min-height:100vh}
+  h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:16px 0 8px}
+  #clock{font-size:56px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;
+    color:var(--secondary);text-shadow:0 0 20px var(--primary);margin-bottom:4px}
+  #opp{text-align:center;font-size:15px;opacity:.7;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  button{border:0;border-radius:10px;padding:12px 8px;font-family:var(--font);font-weight:800;
+    font-size:14px;color:#fff;cursor:pointer;transition:transform .1s,filter .15s;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  button:hover{filter:brightness(1.2)} button:active{transform:scale(.95)}
+  .grey{background:#3b3454}
+  #log{margin-top:14px;font-size:12px;opacity:.75;max-height:160px;overflow-y:auto;
+    background:rgba(0,0,0,.25);border-radius:8px;padding:8px}
+  #log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  #ttk{position:fixed;top:8px;right:10px;font-size:12px;font-weight:800}
+  #ttk.on{color:#4ade80} #ttk.off{color:#f87171}
+  #snd{margin-top:8px;font-size:12px;opacity:.7}
+  input.nick,input.t{width:100%;background:#241d40;border:1px solid #443a6e;border-radius:8px;
+    padding:8px 10px;color:var(--text);font-family:var(--font);margin-bottom:8px}
+  input.t{width:70px;margin:0;text-align:center;font-weight:800}
+  .trow{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .trow button{flex:1;padding:10px 6px;font-size:13px}
+  .trow .lbl{font-size:12px;opacity:.6}
+</style>
+</head>
+<body>
+<div id="ttk" class="off">TikTok: ?</div>
+<div id="clock">00:00</div>
+<div id="opp">соперник: --:--</div>
+<input class="nick" id="nick" placeholder="ник для тестов (опционально)" value="тест">
+<h2>Таймер</h2>
+<div class="grid">
+  <button class="grey" onclick="act('start')">▶ Старт</button>
+  <button class="grey" onclick="act('pause')">⏸ Пауза</button>
+  <button class="grey" onclick="act('add_time',{sec:60})">+1 мин</button>
+  <button class="grey" onclick="act('add_time',{sec:-60})">−1 мин</button>
+</div>
+<div class="trow">
+  <input class="t" id="tMin" type="number" min="0" placeholder="мин" value="0">
+  <input class="t" id="tSec" type="number" min="0" placeholder="сек" value="0">
+  <button class="grey" style="background:#3d7a3d" onclick="customTime(1)">+ добавить</button>
+  <button class="grey" style="background:#7a3d3d" onclick="customTime(-1)">− убрать</button>
+  <button class="grey" style="background:#3d5a7a" onclick="customTime(0)">= поставить</button>
+</div>
+<h2>Рулетки</h2>
+<div class="grid" id="rlts"></div>
+<h2>Карты (выбор)</h2>
+<div class="grid three" id="cards"></div>
+<h2>Команды</h2>
+<div class="grid" id="cmds"></div>
+<h2>Тест-события</h2>
+<div class="grid">
+  <button class="grey" onclick="act('like',{count:100})">+100 лайков</button>
+  <button class="grey" onclick="act('sub')">Подписка</button>
+  <button class="grey" onclick="testGift()">Тест-подарок</button>
+  <button class="grey" onclick="act('effect',{name:'freeze',dur:30})">Щит 30с</button>
+</div>
+<div id="snd">звук: —</div>
+<div id="log"></div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.floor(s));const p=n=>String(n).padStart(2,"0");
+  const h=Math.floor(s/3600);return h>0?`${p(h)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`:`${p(Math.floor(s/60))}:${p(s%60)}`};
+let cfg=null;
+const act=(type,extra={})=>fetch("/api/action",{method:"POST",
+  headers:{"content-type":"application/json"},
+  body:JSON.stringify({type,nick:$("nick").value||"тест",...extra})});
+const testGift=()=>act("gift",{gift:{gift_id:"5655",ids:["5655"],name:"Rose",cost:1,count:5,nickname:$("nick").value||"тест"}});
+const customTime=(mode)=>{
+  const sec=(+$("tMin").value||0)*60+(+$("tSec").value||0);
+  if(mode===0)act("set_time",{sec});
+  else act("add_time",{sec:sec*mode});
+};
+
+function build(){
+  $("rlts").innerHTML=(cfg.roulettes||[]).filter(r=>r.isEnabled&&r.showInRemote!==false)
+    .map(r=>`<button style="background:${r.remoteButtonColor||"#6d28d9"}" onclick="act('spin',{id:'${r.id}'})">${(r.name||"РУЛЕТКА").trim()}</button>`).join("");
+  const w=cfg.walletCommands||{};
+  $("cmds").innerHTML=Object.entries(w).filter(([,x])=>x.command)
+    .map(([k,x])=>`<button class="grey" onclick="act('command',{cmd:'${x.command}',force:true})">${x.command}</button>`).join("");
+  $("cards").innerHTML=[1,2,3,4,5,6,7,8,9]
+    .map(i=>`<button class="grey" onclick="act('card',{num:${i}})">${i}</button>`).join("");
+}
+fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;build()});
+
+/* ---------- звуки ---------- */
+let audio=null;
+function playSound(s){
+  if(!s)return;
+  let src=null;
+  if(s.id)src="/sounds/"+s.id;
+  else if(s.localPath)src="/sounds/"+s.localPath.split(/[\\/]/).pop();
+  else if(s.remoteUrl)src=s.remoteUrl;
+  else if(s.file)src="/sounds/"+s.file;
+  if(!src)return;
+  if(audio){try{audio.pause()}catch{}}
+  audio=new Audio(src);
+  audio.volume=(s.soundVolume??s.volume??1)*(cfg.volume?+cfg.volume:1)||1;
+  const t0=(s.trimStartMs||0)/1000,t1=(s.trimEndMs||s.playDurationMs||0)/1000;
+  audio.currentTime=t0;
+  audio.onerror=()=>{ if(s.remoteUrl&&audio.src!==s.remoteUrl){audio.src=s.remoteUrl;audio.play().catch(()=>{})}
+    else $("snd").textContent="звук: файл не найден — "+src.split("/").pop(); };
+  audio.play().then(()=>{
+    $("snd").textContent="звук: "+(s.title||src.split("/").pop());
+    if(t1>t0){const stop=()=>{if(audio.currentTime>=t1){audio.pause();audio.ontimeupdate=null}};
+      audio.ontimeupdate=stop;}
+  }).catch(()=>{$("snd").textContent="звук: не удалось проиграть "+src.split("/").pop();});
+}
+
+/* ---------- SSE ---------- */
+const es=new EventSource("/events");
+es.addEventListener("tick",e=>{const s=JSON.parse(e.data);
+  $("clock").textContent=fmt(s.t);$("opp").textContent="соперник: "+fmt(s.oppT);});
+es.addEventListener("state",e=>{const s=JSON.parse(e.data);
+  if(s.styles){const r=document.documentElement.style;
+    r.setProperty("--surface",s.styles.rouletteSurface||"#17112c");
+    r.setProperty("--primary",s.styles.roulettePrimary||"#8b5cf6");
+    r.setProperty("--secondary",s.styles.rouletteSecondary||"#c4b5fd");}});
+es.addEventListener("sound",e=>playSound(JSON.parse(e.data)));
+es.addEventListener("lowtime",()=>{const ls=cfg&&cfg.lowTimeSound;
+  if(ls&&ls.enabled!==false&&ls.sound)playSound(ls.sound);});
+const addLog=(msg)=>{const d=document.createElement("div");d.textContent="• "+msg;
+  $("log").prepend(d);while($("log").children.length>60)$("log").lastChild.remove();};
+es.addEventListener("log",e=>addLog(JSON.parse(e.data).msg));
+es.addEventListener("chatout",e=>addLog("чат: "+JSON.parse(e.data).text));
+es.addEventListener("effect",e=>{const d=JSON.parse(e.data);
+  addLog("эффект "+d.type+(d.on?" ВКЛ":" ВЫКЛ"));});
+es.addEventListener("ttk",e=>{const d=JSON.parse(e.data);
+  $("ttk").className=d.on?"on":"off";$("ttk").textContent="TikTok: "+(d.on?"онлайн":"оффлайн");});
+es.addEventListener("config",()=>fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;build()}));
+</script>
+</body>
+</html>

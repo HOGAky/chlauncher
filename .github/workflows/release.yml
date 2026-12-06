@@ -234,7 +234,6 @@ jobs:
   # manifest mid-deploy must never reference a not-yet-uploaded exe.
   deploy-updater:
     needs: build
-    if: ${{ secrets.DEPLOY_SSH_KEY != '' }}
     runs-on: ubuntu-latest
     env:
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -252,6 +251,10 @@ jobs:
       - name: Upload to VPS
         run: |
           set -euo pipefail
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo '::warning::DEPLOY_SSH_KEY not set — skipping VPS deploy'
+            exit 0
+          fi
           key="$RUNNER_TEMP/chldeploy.key"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
           chmod 600 "$key"

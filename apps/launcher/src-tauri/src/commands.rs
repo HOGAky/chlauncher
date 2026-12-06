@@ -68,6 +68,8 @@ pub struct AppState {
     pub subathon: Arc<crate::subathon::Subathon>,
     /// EFIR-style timer engine — see efirtimer.rs (`timer` WS channel).
     pub efirtimer: Arc<crate::efirtimer::EfirTimer>,
+    /// EFIR node-движок (архивная реализация) — виджеты/пульт на 127.0.0.1.
+    pub efir_node: Arc<crate::efir_node::EfirNode>,
     /// Viewer queue (!join) — `queue_next` injects a `queue` event.
     pub queue: Arc<crate::queue::ViewerQueue>,
     /// Hype meter - sliding-window coins for /overlay/hype.
@@ -2479,6 +2481,77 @@ pub async fn rvc_status(state: State<'_, AppState>) -> Result<RvcStatus, String>
         error: health.error,
         tts_error: state.tts.last_error(),
     })
+}
+
+// ---------------------------------------------------------------------------
+// EFIR-таймер (node-движок)
+// ---------------------------------------------------------------------------
+
+/// Статус + URL виджетов для фронта. `state` — снапшот движка (или null,
+/// когда процесс ещё не поднялся).
+#[tauri::command]
+pub async fn efir_node_state(state: State<'_, AppState>) -> Result<Value, String> {
+    let port = state.efir_node.port();
+    let snap = if port != 0 {
+        state.efir_node.proxy_get("/api/state").await.ok()
+    } else {
+        None
+    };
+    let page = |name: &str| {
+        (port != 0).then(|| format!("http://127.0.0.1:{port}/{name}"))
+    };
+    Ok(json!({
+        "running": port != 0,
+        "port": port,
+        "state": snap.and_then(|v| v["state"].clone().into()),
+        "urls": {
+            "timer": page("timer.html"),
+            "roll": page("roll.html"),
+            "stats": page("stats.html"),
+            "panel": page("panel.html"),
+            "remote": page("remote.html"),
+        },
+    }))
+}
+
+/// Прокси действий пульта: start/pause/set_time/add_time/spin/card/gift/…
+#[tauri::command]
+pub async fn efir_node_action(
+    action: Value,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    state.efir_node.post_action(action).await
+}
+
+/// GET-прокси произвольного api-пути движка (/api/config, /api/gifts…).
+#[tauri::command]
+pub async fn efir_node_get(path: String, state: State<'_, AppState>) -> Result<Value, String> {
+    if !path.starts_with("/api/") {
+        return Err("only /api/* paths".into());
+    }
+    state.efir_node.proxy_get(&path).await
+}
+
+/// POST /api/config — замена конфига целиком (импорт EFIR-экспорта).
+#[tauri::command]
+pub async fn efir_node_set_config(
+    cfg: Value,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let Some(base) = state.efir_node.base_url() else {
+        return Err("efir-timer не запущен".into());
+    };
+    let res = reqwest::Client::new()
+        .post(format!("{base}/api/config"))
+        .json(&json!({ "cfg": cfg }))
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("config push: {}", res.status()));
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

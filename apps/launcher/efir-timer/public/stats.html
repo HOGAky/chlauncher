@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>STATS</title>
+<style>
+  :root{--surface:#17112c;--text:#f5f3ff;--primary:#8b5cf6;--secondary:#c4b5fd;--font:"Montserrat",system-ui,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:transparent;font-family:var(--font);color:var(--text)}
+  body.q-solid{background:var(--surface)}
+  #box{height:100%;display:flex;flex-direction:column;gap:14px;padding:20px;justify-content:center}
+  .row{display:flex;align-items:baseline;justify-content:space-between}
+  .lbl{font-size:15px;font-weight:700;letter-spacing:.1em;opacity:.65;text-transform:uppercase}
+  .val{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--secondary);
+    text-shadow:0 0 18px var(--primary)}
+  .val.small{font-size:30px}
+  #bar{height:14px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+  #barIn{height:100%;width:0%;border-radius:8px;transition:width .4s;
+    background:linear-gradient(90deg,var(--primary),var(--secondary));box-shadow:0 0 14px var(--primary)}
+  #barLbl{font-size:13px;opacity:.7;margin-top:4px}
+  #top{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  .tr{display:flex;justify-content:space-between;font-size:15px;font-weight:700;
+    background:rgba(255,255,255,.06);border-radius:8px;padding:6px 10px}
+  .tr b{color:var(--secondary)}
+</style>
+</head>
+<body>
+<div id="box">
+  <div class="row"><span class="lbl">Аптайм</span><span class="val" id="uptime">00:00:00</span></div>
+  <div class="row"><span class="lbl">Лайки</span><span class="val small" id="likes">0</span></div>
+  <div class="row"><span class="lbl">Подписки</span><span class="val small" id="subs">0</span></div>
+  <div>
+    <div id="bar"><div id="barIn"></div></div>
+    <div id="barLbl">до рулетки за лайки</div>
+  </div>
+  <div id="top"></div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);
+if(Q.get("bg")==="solid")document.body.classList.add("q-solid");
+const $=id=>document.getElementById(id);
+const fmt=(s)=>{s=Math.max(0,Math.floor(s));const p=n=>String(n).padStart(2,"0");
+  return `${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}`};
+let upStart=Date.now(), likeGoal=20000;
+fetch("/api/config").then(r=>r.json()).then(j=>{
+  const c=j.cfg, r2=(c.roulettes||[]).find(x=>x.triggerType==="like"&&x.likesThreshold);
+  if(r2)likeGoal=r2.likesThreshold;
+  const st=c.styles||{};const r3=document.documentElement.style;
+  r3.setProperty("--surface",st.rouletteSurface||"#17112c");
+  r3.setProperty("--primary",st.roulettePrimary||"#8b5cf6");
+  r3.setProperty("--secondary",st.rouletteSecondary||"#c4b5fd");
+  r3.setProperty("--text",st.rouletteText||"#f5f3ff");
+});
+function draw(s){
+  if(s.uptimeStart)upStart=s.uptimeStart;
+  $("uptime").textContent=fmt((Date.now()-upStart)/1000);
+  $("likes").textContent=(s.likeTotal||0).toLocaleString("ru-RU");
+  $("subs").textContent=s.subCount||0;
+  const p=Math.min(100,((s.likeSpinProgress||0)/likeGoal)*100);
+  $("barIn").style.width=p+"%";
+  $("barLbl").textContent=`до рулетки за лайки: ${s.likeSpinProgress||0} / ${likeGoal}`;
+  $("top").innerHTML=(s.topBalances||[]).slice(0,5)
+    .map(([n,b])=>`<div class="tr"><span>${n}</span><b>${b} монет</b></div>`).join("");
+}
+setInterval(()=>{$("uptime").textContent=fmt((Date.now()-upStart)/1000)},1000);
+const es=new EventSource("/events");
+es.addEventListener("state",e=>draw(JSON.parse(e.data)));
+es.addEventListener("tick",e=>draw(JSON.parse(e.data)));
+</script>
+</body>
+</html>

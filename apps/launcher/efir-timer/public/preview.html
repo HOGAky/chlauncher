@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Стили таймера — превью</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0b0817;color:#f5f3ff;font-family:"Montserrat",system-ui,sans-serif;padding:24px}
+  h1{font-size:22px;margin-bottom:4px}
+  p.sub{opacity:.6;font-size:14px;margin-bottom:20px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px}
+  .theme{border-radius:16px;overflow:hidden;border:2px solid transparent;cursor:pointer;
+    transition:transform .15s,border-color .15s;position:relative}
+  .theme:hover{transform:translateY(-3px);border-color:#8b5cf6}
+  .theme.cur{border-color:#4ade80}
+  .theme .name{position:absolute;top:10px;left:12px;font-size:13px;font-weight:800;letter-spacing:.06em;
+    background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;z-index:3}
+  .mock{height:190px;display:flex;align-items:center;justify-content:center;position:relative;padding:14px}
+  .clock{font-size:88px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+  .fx{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+  .fxc{padding:5px 14px;border-radius:10px;font-weight:800;font-size:13px;color:#fff}
+  .strip{display:flex;gap:6px;justify-content:center;padding:0 14px 14px}
+  .cell{flex:1;height:52px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:800;color:#fff;text-align:center;padding:4px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+  .floats{position:absolute;right:18px;bottom:14px;display:flex;gap:8px;font-weight:900;font-size:20px}
+  .apply{position:absolute;bottom:10px;left:12px;background:#4ade80;color:#052e16;border:0;
+    border-radius:8px;padding:6px 14px;font-weight:800;font-size:12px;cursor:pointer;opacity:0;transition:.2s}
+  .theme:hover .apply{opacity:1}
+</style>
+</head>
+<body>
+<h1>Стили таймера</h1>
+<p class="sub">Наведи на карточку → «Применить». Открой потом TIMER/ROLL — увидишь вживую.</p>
+<div id="grid"></div>
+<script src="/themes.js"></script>
+<script>
+const grid=document.getElementById("grid");
+const CELLS=[["+1 ЧАС","#ae00ff"],["ОБНУЛЕНИЕ","#ff0000"],["x5 ПОДАРКИ","#11ff00"],["+24 Ч","#b75757"],["ОБМЕН","#fbff00"]];
+function card(key,t,cur){
+  const s=t.styles;
+  const stroke=s.enableStroke?`-webkit-text-stroke:2px rgba(0,0,0,.35);`:"";
+  const glow=`text-shadow:0 0 ${40*s.timerGlow}px ${s.timerColor},0 0 ${14*s.timerGlow}px ${s.timerColor};`;
+  return `<div class="theme ${cur?"cur":""}" onclick="apply('${key}')">
+    <div class="name">${t.name}${cur?" ✓":""}</div>
+    <div class="mock" style="background:${s.rouletteSurface}">
+      <div class="fx">
+        <div class="fxc" style="background:${s.buffCardBg}">ЩИТ · 300с</div>
+        <div class="fxc" style="background:${s.debuffCardBg}">РУИНА · 60с</div>
+      </div>
+      <div class="clock" style="color:${s.timerColor};font-family:${s.fontFamily};${stroke}${glow}">12:34:56</div>
+      <div class="floats"><span style="color:${s.floatPlusColor}">+1:00</span><span style="color:${s.floatMinusColor}">−10:00</span></div>
+    </div>
+    <div class="strip" style="background:${s.rouletteSurface}">${CELLS.map(c=>`<div class="cell" style="background:${c[1]}">${c[0]}</div>`).join("")}</div>
+    <button class="apply">Применить стиль</button>
+  </div>`;
+}
+async function render(){
+  const j=await fetch("/api/config").then(r=>r.json());
+  const cur=j.cfg.styles&&j.cfg.styles.themeId;
+  grid.innerHTML=Object.entries(THEMES).map(([k,t])=>card(k,t,k===cur)).join("");
+}
+async function apply(key){
+  const j=await fetch("/api/config").then(r=>r.json());
+  j.cfg.styles={...j.cfg.styles,...THEMES[key].styles};
+  await fetch("/api/config",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cfg:j.cfg})});
+  render();
+}
+render();
+</script>
+</body>
+</html>

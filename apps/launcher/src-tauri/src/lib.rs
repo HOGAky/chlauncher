@@ -21,6 +21,7 @@ pub mod api;
 pub mod builtin_games;
 pub mod commands;
 pub mod downloads;
+pub mod efir_node;
 pub mod efirtimer;
 pub mod events;
 pub mod forwarder;
@@ -230,6 +231,16 @@ pub fn run() {
             // events; widgets subscribe to the `timer` WS channel.
             let (timer_tx, _) = broadcast::channel::<efirtimer::TimerFrame>(256);
             let efirtimer = efirtimer::EfirTimer::new(settings.clone(), timer_tx.clone());
+            // EFIR-таймер (node-движок из архива, события — из пайплайна).
+            let efir_node = efir_node::EfirNode::new(data_dir.clone());
+            {
+                let n = efir_node.clone();
+                tauri::async_runtime::spawn(async move { n.supervise().await });
+                tauri::async_runtime::spawn(efir_node::bridge(
+                    efir_node.clone(),
+                    raw_stream_tx.subscribe(),
+                ));
+            }
             // Viewer queue (!join) — `queue_next` injects a `queue` event
             // into the pipeline so a rule can act on the called viewer.
             let queue = queue::ViewerQueue::new(raw_tx.clone(), overlay_tx.clone());
@@ -464,6 +475,7 @@ pub fn run() {
                 polls: polls.clone(),
                 subathon: subathon.clone(),
                 efirtimer: efirtimer.clone(),
+                efir_node: efir_node.clone(),
                 queue: queue.clone(),
                 hype: hype.clone(),
                 points: points.clone(),
@@ -874,6 +886,10 @@ pub fn run() {
             commands::subathon_resume,
             commands::subathon_status,
             commands::save_subathon_cfg,
+            commands::efir_node_state,
+            commands::efir_node_action,
+            commands::efir_node_get,
+            commands::efir_node_set_config,
             commands::efirtimer_start,
             commands::efirtimer_stop,
             commands::efirtimer_pause,

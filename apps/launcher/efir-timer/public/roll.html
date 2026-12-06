@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ROLL</title>
+<style>
+  :root{--surface:#17112c;--text:#f5f3ff;--primary:#8b5cf6;--secondary:#c4b5fd;--font:"Montserrat",system-ui,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:transparent;overflow:hidden;font-family:var(--font);color:var(--text)}
+  body.q-solid{background:var(--surface)}
+  #stage{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #title{font-size:34px;font-weight:900;letter-spacing:.08em;margin-bottom:22px;
+    text-shadow:0 0 24px var(--primary);opacity:0;transition:opacity .4s}
+  #title.on{opacity:1}
+  #by{font-size:16px;opacity:.7;margin-top:16px}
+
+  /* ===== ЛЕНТА ===== */
+  #stripWrap{position:relative;width:94%;height:190px;display:none}
+  #stripWrap.on{display:block}
+  #marker{position:absolute;left:50%;top:-16px;bottom:-16px;width:5px;transform:translateX(-50%);
+    background:linear-gradient(var(--primary),var(--secondary));border-radius:3px;z-index:5;
+    box-shadow:0 0 18px var(--primary)}
+  #marker:before{content:"▼";position:absolute;top:-22px;left:50%;transform:translateX(-50%);
+    color:var(--primary);font-size:22px}
+  #strip{position:absolute;top:0;left:0;height:100%;display:flex;gap:10px;align-items:center;
+    will-change:transform}
+  .cell{flex:0 0 200px;height:150px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    text-align:center;font-weight:800;font-size:19px;padding:8px;color:#fff;
+    text-shadow:0 1px 6px rgba(0,0,0,.65);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.45);
+    transition:transform .25s}
+  .cell.win{animation:winflash .8s 3;box-shadow:0 0 40px #fff,inset 0 0 0 3px #fff}
+  @keyframes winflash{50%{transform:scale(1.12);filter:brightness(1.6)}}
+
+  /* ===== КАРТЫ ===== */
+  #cards{display:none;flex-wrap:wrap;gap:22px;justify-content:center;max-width:95%}
+  #cards.on{display:flex}
+  .card{width:190px;height:260px;perspective:900px;position:relative}
+  .card .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.3,1)}
+  .card.flip .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;font-weight:900}
+  .back{background:linear-gradient(150deg,var(--primary),var(--surface) 70%);border:3px solid var(--secondary);
+    font-size:52px;color:var(--secondary);text-shadow:0 0 18px var(--primary)}
+  .back .num{position:absolute;bottom:10px;font-size:20px;opacity:.8}
+  .front{transform:rotateY(180deg);color:#fff;font-size:20px;text-align:center;padding:14px;
+    text-shadow:0 1px 6px rgba(0,0,0,.7);border:3px solid rgba(255,255,255,.35)}
+  .card.pick{animation:winflash .8s 3;z-index:2}
+  .card.dead{opacity:.25;filter:grayscale(1);transform:scale(.92);transition:.5s}
+  .card{animation:cardin .7s cubic-bezier(.15,1.2,.3,1) backwards}
+  @keyframes cardin{0%{transform:translate(-64vw,26vh) rotate(-32deg) scale(.4);opacity:0}
+    55%{opacity:1}100%{transform:none;opacity:1}}
+  #cdown{position:absolute;top:14px;right:20px;font-size:26px;font-weight:900;color:var(--secondary);display:none}
+  #cdown.on{display:block}
+  /* кольцо-таймер */
+  #ring{position:absolute;top:10px;right:14px;width:64px;height:64px;display:none}
+  #ring.on{display:block}
+  #ring svg{transform:rotate(-90deg)}
+  #ring circle{fill:none;stroke-width:5}
+  #ring .bg{stroke:rgba(255,255,255,.12)}
+  #ring .fg{stroke:var(--secondary);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+  /* баннер-победитель */
+  #banner{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;z-index:20}
+  #banner div{font-size:82px;font-weight:900;color:#fff;padding:26px 70px;border-radius:24px;
+    background:linear-gradient(160deg,var(--primary),var(--secondary));transform:scale(0);
+    text-shadow:0 2px 10px rgba(0,0,0,.5);box-shadow:0 0 80px var(--primary)}
+  #banner.pop div{animation:bpop 3.4s cubic-bezier(.2,1.4,.3,1) forwards}
+  @keyframes bpop{0%{transform:scale(0) rotate(-8deg)}12%{transform:scale(1.08)}20%{transform:scale(1)}
+    82%{transform:scale(1);opacity:1}100%{transform:scale(1.3);opacity:0}}
+  #bannerTxt small{display:block;font-size:26px;font-weight:700;opacity:.92;margin-top:8px}
+  #bannerTxt small.top{color:#ffe9a8;animation:flame .55s ease-in-out infinite alternate}
+  @keyframes flame{from{text-shadow:0 0 8px #f97316,0 0 26px #ef4444}
+    to{text-shadow:0 0 22px #f97316,0 0 60px #fbbf24}}
+  #combo{position:fixed;top:16px;left:50%;transform:translateX(-50%) scale(0);z-index:25;
+    font-size:46px;font-weight:900;color:#ffd76a;letter-spacing:.05em;
+    text-shadow:0 0 34px #f59e0b,0 2px 8px rgba(0,0,0,.6);pointer-events:none;
+    transition:transform .3s cubic-bezier(.2,1.7,.4,1)}
+  #combo.on{transform:translateX(-50%) scale(1)}
+  /* конфетти */
+  .cf{position:fixed;width:12px;height:12px;z-index:15;pointer-events:none;border-radius:2px;
+    animation:cfall var(--d,2.4s) ease-in forwards}
+  @keyframes cfall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+  /* тряска */
+  body.shake #stage{animation:screenshake .5s}
+  @keyframes screenshake{0%,100%{transform:translate(0)}20%{transform:translate(-12px,6px)}
+    40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,-4px)}80%{transform:translate(6px,8px)}}
+  /* ===== РУИНА — индикатор как в EFIR ===== */
+  #ruinTop{position:fixed;top:14px;left:0;width:100%;z-index:30;display:none;
+    flex-direction:column;align-items:center;pointer-events:none}
+  #ruinTop.on{display:flex}
+  #ruinTop .cap{font-size:34px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--secondary);text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  #ruinBig{font-size:8rem;font-weight:900;line-height:1;color:var(--text);
+    font-variant-numeric:tabular-nums;animation:ruinpulse 1s ease-in-out infinite;
+    text-shadow:0 5px 24px rgba(139,92,246,.6)}
+  #ruinUser{display:flex;align-items:center;gap:12px;margin-top:8px;padding:8px 24px 8px 10px;
+    border-radius:999px;border:2px solid var(--secondary);background:rgba(0,0,0,.4);backdrop-filter:blur(4px)}
+  #ruinUser img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--secondary)}
+  #ruinUser .rsm{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--secondary);display:block}
+  #ruinNick{color:#fff;font-weight:900;font-size:18px;max-width:220px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;display:block}
+  #ruinSave{position:fixed;bottom:40px;left:0;width:100%;z-index:30;display:none;
+    flex-direction:column;align-items:center;pointer-events:none}
+  #ruinSave.on{display:flex;animation:ruinbounce 1s ease-in-out infinite}
+  #ruinSave .cap{font-size:28px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+    color:#fbbf24;text-shadow:0 5px 20px rgba(0,0,0,.8)}
+  #ruinSave .row{display:flex;align-items:center;justify-content:center;gap:16px;height:112px}
+  #ruinSave img{width:112px;height:112px;object-fit:contain;
+    filter:drop-shadow(0 0 25px rgba(251,191,36,.8))}
+  #saveX{color:#fff;font-weight:900;font-size:5rem;line-height:1;text-shadow:0 5px 20px #000}
+  /* центральные алерты РУИНЕР!/СЕЙВ! */
+  #ruinAlert{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;z-index:40;pointer-events:none;opacity:0}
+  #ruinAlert.show{animation:alertpop 3.6s cubic-bezier(.2,1.3,.4,1) forwards}
+  #ruinAlert .big{font-size:6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+    line-height:1}
+  #ruinAlert.ruin .big{color:#f43f5e;text-shadow:0 10px 40px rgba(244,63,94,.8)}
+  #ruinAlert.sv .big{color:#fbbf24;font-size:7rem;text-shadow:0 10px 40px rgba(251,191,36,.8);animation:ruinbounce .8s infinite}
+  #ruinAlert img{width:112px;height:112px;border-radius:50%;object-fit:cover;margin-top:16px;
+    border:6px solid #f43f5e;box-shadow:0 0 30px #fff;background:#1e293b}
+  #ruinAlert.sv img{border-color:#fbbf24;box-shadow:0 0 30px rgba(251,191,36,1)}
+  #ruinAlert .who{color:#fff;font-weight:900;font-size:30px;margin-top:14px;
+    text-transform:uppercase;text-shadow:0 5px 10px rgba(0,0,0,.8)}
+  @keyframes ruinpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes ruinbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes alertpop{0%{transform:scale(.3);opacity:0}12%{transform:scale(1.06);opacity:1}
+    18%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:scale(1.2);opacity:0}}
+  /* ===== idle-алерт доната (как в EFIR idle-event-overlay) ===== */
+  #idleAlert{position:fixed;left:0;bottom:10%;width:100%;z-index:35;display:none;
+    flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+  #idleAlert.show{display:flex;animation:idlepop var(--idledur,4s) cubic-bezier(.175,.885,.32,1.275) forwards}
+  @keyframes idlepop{0%{opacity:0;transform:translate3d(0,50px,0) scale(.8)}
+    10%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+    90%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+    100%{opacity:0;transform:translate3d(0,20px,0) scale(.9)}}
+  #idleNick{color:#fff;font-weight:900;font-size:38px;text-transform:uppercase;letter-spacing:.08em;
+    text-shadow:0 5px 10px rgba(0,0,0,.8),0 2px 0 #000,-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000}
+  #idleRow{display:flex;align-items:center;justify-content:center;gap:16px;
+    filter:drop-shadow(0 5px 15px rgba(0,0,0,.8))}
+  #idleAva{width:64px;height:64px;border-radius:50%;border:3px solid #fff;object-fit:cover;
+    box-shadow:0 0 15px #fff;background:#0f172a}
+  #idlePlus{color:#fff;font-size:30px;font-weight:900;opacity:.8}
+  #idleIconWrap{position:relative}
+  #idleIcon{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 0 15px #fff)}
+  #idleAmt{position:absolute;bottom:-8px;right:-16px;background:#e11d48;color:#fff;
+    font-weight:900;font-size:16px;padding:2px 8px;border-radius:999px;border:2px solid #fff}
+  #idleRes{margin-top:4px;font-size:32px;font-weight:900;text-transform:uppercase;
+    letter-spacing:.06em;text-shadow:0 2px 10px #000,0 2px 0 #000,-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000}
+  /* ===== СНЯТЬ ЩИТ ===== */
+  #unfz{position:fixed;bottom:40px;left:0;width:100%;z-index:29;display:none;
+    flex-direction:column;align-items:center;pointer-events:none}
+  #unfz.on{display:flex;animation:ruinbounce 1s ease-in-out infinite}
+  #unfz .cap{font-size:28px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+    color:#22d3ee;text-shadow:0 5px 15px rgba(0,0,0,.8)}
+  #unfz .row{display:flex;align-items:center;justify-content:center;gap:16px;height:112px}
+  #unfz img{width:112px;height:112px;object-fit:contain;
+    filter:drop-shadow(0 0 25px rgba(6,182,212,.8))}
+  #unfX{color:#fff;font-weight:900;font-size:5rem;line-height:1;text-shadow:0 5px 20px #000}
+  /* ===== карточные анимации EFIR (вылет с боков, аура, блик, частицы, полоса) ===== */
+  .card.cc-l{animation:ccLeft 1.4s cubic-bezier(.18,.9,.22,1) backwards}
+  .card.cc-r{animation:ccRight 1.4s cubic-bezier(.18,.9,.22,1) backwards}
+  @keyframes ccLeft{from{transform:translate3d(-120vw,18vh,0) rotate(-40deg) scale(.5);opacity:0}
+    45%{opacity:1}to{transform:none;opacity:1}}
+  @keyframes ccRight{from{transform:translate3d(120vw,18vh,0) rotate(40deg) scale(.5);opacity:0}
+    45%{opacity:1}to{transform:none;opacity:1}}
+  .card.pick::before{content:"";position:absolute;inset:-18px;border-radius:24px;
+    background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%);
+    animation:ccRevealAura .9s ease-out forwards;pointer-events:none}
+  @keyframes ccRevealAura{0%{opacity:.5;transform:scale(.7)}
+    40%{opacity:1;transform:scale(1.18)}100%{opacity:.8;transform:scale(1.05)}}
+  .card.pick .front{overflow:hidden}
+  .card.pick .front::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+    animation:ccSheen .9s ease-out .35s forwards}
+  @keyframes ccSheen{from{left:-120%}to{left:160%}}
+  .cc-p{position:fixed;width:7px;height:7px;border-radius:50%;z-index:30;pointer-events:none;
+    animation:ccParticle 1.6s ease-out forwards}
+  @keyframes ccParticle{from{opacity:0;transform:translateY(40px) scale(.2)}
+    30%{opacity:.85}to{opacity:0;transform:translateY(-90px) scale(.3)}}
+  #ccBar{position:fixed;left:8%;right:8%;bottom:26px;height:8px;border-radius:4px;
+    background:rgba(255,255,255,.12);z-index:30;display:none;overflow:hidden}
+  #ccBar.on{display:block}
+  #ccBarFill{height:100%;border-radius:4px;transform-origin:left;
+    background:linear-gradient(90deg,var(--primary),var(--secondary));
+    animation:ccCount var(--ccd,120s) linear forwards}
+  @keyframes ccCount{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</head>
+<body>
+<div id="cdown"></div>
+<div id="ring"><svg width="64" height="64"><circle class="bg" cx="32" cy="32" r="26"></circle><circle class="fg" id="ringFg" cx="32" cy="32" r="26"></circle></svg><span id="ringTxt" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900"></span></div>
+<div id="banner"><div id="bannerTxt"></div></div>
+<div id="combo"></div>
+<div id="ruinTop"><span class="cap">До прокрута:</span><span id="ruinBig">60</span>
+  <div id="ruinUser"><img id="ruinAva" alt=""><div><span class="rsm">Руинер:</span><span id="ruinNick"></span></div></div>
+</div>
+<div id="ruinSave"><span class="cap">ДЛЯ СЕЙВА:</span>
+  <div class="row"><img id="saveIcon" alt=""><span id="saveX">x 1</span></div>
+</div>
+<div id="unfz"><span class="cap">СНЯТЬ ЩИТ:</span>
+  <div class="row"><img id="unfIcon" alt=""><span id="unfX">x 1</span></div>
+</div>
+<div id="idleAlert"><span id="idleNick"></span>
+  <div id="idleRow"><img id="idleAva" alt=""><span id="idlePlus">+</span>
+    <div id="idleIconWrap"><img id="idleIcon" alt=""><span id="idleAmt"></span></div></div>
+  <span id="idleRes"></span>
+</div>
+<div id="ccBar"><div id="ccBarFill"></div></div>
+<div id="ruinAlert"><span class="big" id="ruinAlertTxt"></span><img id="ruinAlertImg" alt=""><span class="who" id="ruinAlertWho"></span></div>
+<div id="stage">
+  <div id="title"></div>
+  <div id="stripWrap"><div id="marker"></div><div id="strip"></div></div>
+  <div id="cards"></div>
+  <div id="by"></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search);
+if (Q.get("bg")==="solid") document.body.classList.add("q-solid");
+const $ = id => document.getElementById(id);
+const stage=$("stage"), title=$("title"), stripWrap=$("stripWrap"), strip=$("strip"),
+      cards=$("cards"), cdown=$("cdown"), by=$("by"), banner=$("banner"), bannerTxt=$("bannerTxt"),
+      ring=$("ring"), ringFg=$("ringFg"), ringTxt=$("ringTxt");
+/* звуки в окне рулетки — включается ?snd=1 (для OBS browser source audio) */
+const SND_ON = Q.get("snd")==="1";
+function playSnd(s){ if(!SND_ON||!s)return;
+  const src=s.id?"/sounds/"+s.id:(s.remoteUrl||null); if(!src)return;
+  const a=new Audio(src); a.volume=s.soundVolume??1;
+  a.currentTime=(s.trimStartMs||0)/1000; a.play().catch(()=>{});
+  const t1=(s.trimEndMs||0)/1000; if(t1)a.ontimeupdate=()=>{if(a.currentTime>=t1)a.pause()};
+}
+function popBanner(text,d){
+  bannerTxt.innerHTML=escT(text||"")+(d&&d.byUser?
+    `<small class="${d.isTop?"top":""}">${d.isTop?"🔥 ТОП-ДОНАТ — ":""}${escT(d.byUser)}</small>`:"");
+  banner.classList.remove("pop"); void banner.offsetWidth; banner.classList.add("pop");
+  setTimeout(()=>banner.classList.remove("pop"),3600);
+}
+const escT=s=>String(s??"").replace(/</g,"&lt;");
+function showCombo(n){const c=$("combo");c.textContent=`КОМБО x${n}!`;
+  c.classList.add("on");setTimeout(()=>c.classList.remove("on"),3200);}
+function confetti(){
+  const cols=["#ff2ea6","#00f0ff","#f5c451","#4ade80","#c4b5fd","#fff"];
+  for(let i=0;i<60;i++){const d=document.createElement("div");d.className="cf";
+    d.style.left=Math.random()*100+"vw";d.style.top="-14px";
+    d.style.background=cols[i%cols.length];
+    d.style.setProperty("--d",(1.8+Math.random()*1.6)+"s");
+    d.style.animationDelay=(Math.random()*.6)+"s";
+    document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
+}
+function shake(){document.body.classList.add("shake");setTimeout(()=>document.body.classList.remove("shake"),600);}
+let styles={};
+fetch("/api/config").then(r=>r.json()).then(j=>applyStyles(j.cfg.styles));
+function applyStyles(st){ if(!st)return; styles=st; const r=document.documentElement.style;
+  r.setProperty("--surface",st.rouletteSurface||"#17112c");
+  r.setProperty("--primary",st.roulettePrimary||"#8b5cf6");
+  r.setProperty("--secondary",st.rouletteSecondary||"#c4b5fd");
+  r.setProperty("--text",st.rouletteText||"#f5f3ff");
+  if(st.fontFamily)r.setProperty("--font",st.fontFamily.replace(/\\"/g,'"'));
+}
+function clearStage(){ stripWrap.classList.remove("on"); cards.classList.remove("on");
+  title.classList.remove("on"); cdown.classList.remove("on"); by.textContent=""; }
+
+/* ---------- ЛЕНТА ---------- */
+function spinStrip(d){
+  clearStage();
+  title.textContent = d.roulette.name; title.classList.add("on");
+  by.textContent = "крутит: " + d.byUser;
+  const slots = d.slots, n = slots.length, CW = 210;
+  const reps = Math.max(8, Math.ceil(60/n));
+  const cells = [];
+  for(let r=0;r<reps;r++) for(const s of slots) cells.push(s);
+  const target = cells.length - n + d.winIdx;          // победитель в конце ленты
+  strip.innerHTML = cells.map((s,i)=>
+    `<div class="cell" data-i="${i}" style="background:${s.color}">${s.label||""}</div>`).join("");
+  stripWrap.classList.add("on");
+  const wrapW = stripWrap.clientWidth;
+  const end = -(target*CW - wrapW/2 + CW/2);
+  strip.style.transition = "none"; strip.style.transform = "translateX(0px)";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    strip.style.transition = `transform ${d.duration}ms cubic-bezier(.12,.8,.08,1)`;
+    strip.style.transform = `translateX(${end}px)`;
+  }));
+  setTimeout(()=>{
+    const el = strip.children[target];
+    if(el) el.classList.add("win");
+  }, d.duration + 60);
+  setTimeout(clearStage, d.duration + 5200);
+}
+
+/* ---------- КАРТЫ ---------- */
+let cardTimer=null, deck=[];
+function showCards(d){
+  clearStage();
+  title.textContent = d.roulette.name; title.classList.add("on");
+  by.textContent = `${d.byUser}: выбери карту 1-${d.roulette.count} (пиши цифру в чат)`;
+  deck = new Array(d.roulette.count).fill(null);
+  const n = d.roulette.count, mid = (n-1)/2;
+  cards.innerHTML = deck.map((_,i)=>{
+    const side = i<=mid ? "cc-l" : "cc-r";    // левая половина слева, правая — справа
+    return `<div class="card ${side}" id="c${i}" style="animation-delay:${i*0.22}s"><div class="inner">
+       <div class="face back">✦<div class="num">${i+1}</div></div>
+       <div class="face front" id="f${i}"></div>
+     </div></div>`;}).join("");
+  cards.classList.add("on"); cdown.classList.add("on"); ring.classList.add("on");
+  ccBar.classList.add("on");
+  ccBarFill.style.setProperty("--ccd",d.timeout+"s");
+  ccBarFill.style.animation="none";void ccBarFill.offsetWidth;ccBarFill.style.animation="";
+  const R = 2*Math.PI*26; ringFg.style.strokeDasharray = R; ringFg.style.strokeDashoffset = 0;
+  let left = d.timeout;
+  cdown.textContent = left; ringTxt.textContent = left;
+  clearInterval(cardTimer);
+  cardTimer = setInterval(()=>{
+    left--; cdown.textContent = left; ringTxt.textContent = left;
+    ringFg.style.strokeDashoffset = R*(1-left/d.timeout);
+    if(left<=0){clearInterval(cardTimer);ring.classList.remove("on");ccBar.classList.remove("on");}
+  },1000);
+}
+function ccParticles(cx,cy){
+  const cols=["#fbbf24","#fff","#c4b5fd","#8b5cf6"];
+  for(let i=0;i<14;i++){const p=document.createElement("span");p.className="cc-p";
+    p.style.left=(cx+(Math.random()*180-90))+"px";p.style.top=(cy+Math.random()*40)+"px";
+    p.style.background=cols[i%cols.length];p.style.animationDelay=(Math.random()*.3)+"s";
+    document.body.appendChild(p);setTimeout(()=>p.remove(),2100);}
+}
+function revealCard(d){
+  clearInterval(cardTimer); cdown.classList.remove("on"); ring.classList.remove("on"); ccBar.classList.remove("on");
+  const i = d.winIdx, card = document.getElementById("c"+i), f = document.getElementById("f"+i);
+  if(f){ f.textContent = d.label||""; f.style.background = d.color||"#444"; }
+  if(card){ card.classList.add("flip","pick");
+    const r=card.getBoundingClientRect();
+    ccParticles(r.left+r.width/2, r.top+r.height*0.4); }
+  document.querySelectorAll(".card").forEach((c,j)=>{ if(j!==i) c.classList.add("dead"); });
+  if(d.sign===1)confetti(); if(d.sign===-1)shake();
+  by.textContent = `${d.byUser}: выпало — ${d.label}`;
+  setTimeout(clearStage, 6000);
+}
+/* ---------- РУИНА — индикатор как в EFIR ---------- */
+const ruinTop=$("ruinTop"), ruinBig=$("ruinBig"), ruinNick=$("ruinNick"), ruinAva=$("ruinAva"),
+      ruinSave=$("ruinSave"), saveIcon=$("saveIcon"), saveX=$("saveX"),
+      ruinAlert=$("ruinAlert"), ruinAlertTxt=$("ruinAlertTxt"),
+      ruinAlertImg=$("ruinAlertImg"), ruinAlertWho=$("ruinAlertWho");
+let lastRuinerOn=false, cfgG={};
+const unfz=$("unfz"), unfIcon=$("unfIcon"), unfX=$("unfX"),
+      idleAlert=$("idleAlert"), idleNick=$("idleNick"), idleAva=$("idleAva"),
+      idleIcon=$("idleIcon"), idleAmt=$("idleAmt"), idleRes=$("idleRes"),
+      ccBar=$("ccBar"), ccBarFill=$("ccBarFill");
+function loadCfg(){fetch("/api/config").then(r=>r.json()).then(j=>{
+  const c=j.cfg;cfgG=c;
+  ruinAva.src=(c.giftRuiner&&c.giftRuiner.icon)||"https://cdn-icons-png.flaticon.com/512/3277/3277450.png";
+  saveIcon.src=(c.giftSave&&c.giftSave.icon)||"";
+  if(!saveIcon.src)ruinSave.querySelector(".row").style.display="none";
+  unfIcon.src=(c.giftUnfreeze&&c.giftUnfreeze.icon)||"";
+  if(!unfIcon.src)unfz.querySelector(".row").style.display="none";
+});}
+loadCfg();
+function updRuin(r){
+  const on=!!(r&&r.isActive);
+  ruinTop.classList.toggle("on",on);
+  ruinSave.classList.toggle("on",on&&!!saveIcon.src);
+  if(on){ruinBig.textContent=r.timeLeft;ruinNick.textContent=r.user&&r.user.username||"";
+    if(r.user&&r.user.avatar)ruinAva.src=r.user.avatar;
+    saveX.textContent="x "+(r.totalSavesNeeded||1);}
+}
+/* СНЯТЬ ЩИТ — сколько анфризов нужно (как в EFIR) */
+let lastFrozen=false;
+function updUnfz(s){
+  const on=!!s.frozen&&!!unfIcon.src;
+  unfz.classList.toggle("on",on);
+  if(on){const fl=s.freezeLeft||0,d=cfgG.unfreezeDuration||60;
+    unfX.textContent="x "+Math.max(1,Math.ceil(fl/d));}
+  lastFrozen=!!s.frozen;
+}
+/* idle-алерт доната — EFIR idle-event-overlay */
+const IDLE_TXT={
+  freeze:["🛡 ЩИТ","#22d3ee"],unfreeze:["🔥 ЩИТ СНЯТ","#fb923c"],
+  reverse_time:["РАЗВОРОТ","#f472b6"],frozen_gift:["🛡 ПОД ЩИТОМ","#22d3ee"],
+  roulette:["РУЛЕТКА!","#c084fc"],like:["","#fb7185"],follow:["","#34d399"],
+};
+let idleQ=[],idleBusy=false;
+function showIdle(d){
+  if(stripWrap.classList.contains("on")||cards.classList.contains("on")||idleBusy){idleQ.push(d);return;}
+  idleBusy=true;
+  const dur=Math.max(1000,+d.duration||4000);
+  idleNick.textContent=d.nickname||d.username||"Аноним";
+  idleAva.src=d.avatar||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23334055'/%3E%3C/svg%3E";
+  idleAva.style.display=d.avatar?"":"none";
+  const t=d.originalType||d.type;
+  const badge=(txt)=>`<span style="position:absolute;bottom:-8px;right:-16px;background:#e11d48;color:#fff;font-weight:900;font-size:15px;padding:1px 8px;border-radius:999px;border:2px solid #fff">${txt}</span>`;
+  if(t==="like") idleIconWrap.innerHTML=`<span style="font-size:52px;filter:drop-shadow(0 0 15px rgba(244,63,94,.8))">❤️</span>`+(d.amount?badge(d.amount):"");
+  else if(t==="follow") idleIconWrap.innerHTML=`<span style="font-size:52px;filter:drop-shadow(0 0 15px rgba(52,211,153,.8))">👤</span>`;
+  else if(d.giftIcon) idleIconWrap.innerHTML=`<img alt="" src="${escT(d.giftIcon)}" style="width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 0 15px #fff)">`+(d.amount>1?badge("x"+d.amount):"");
+  else idleIconWrap.innerHTML=`<span style="font-size:52px;filter:drop-shadow(0 0 15px rgba(99,102,241,.8))">⚡</span>`;
+  let res="",col="#fff";
+  const m=IDLE_TXT[d.type];
+  if(m){res=m[0];col=m[1];}
+  else if(d.type==="special"||d.isSpecial){res=d.giftName||"";col="#c084fc";}
+  else if(d.type==="gift"&&d.timeAdded){res=(d.timeAdded>0?"+":"")+Math.round(d.timeAdded)+"с";col="#fff";}
+  else res=d.giftName||"";
+  if(d.type==="reverse_time"&&d.giftName)res=d.giftName+" (РАЗВОРОТ)";
+  idleRes.textContent=res;idleRes.style.color=col;
+  idleAlert.style.setProperty("--idledur",dur+"ms");
+  idleAlert.classList.remove("show");void idleAlert.offsetWidth;idleAlert.classList.add("show");
+  setTimeout(()=>{idleAlert.classList.remove("show");idleBusy=false;
+    if(idleQ.length)showIdle(idleQ.shift());},dur);
+}
+function ruinerAlert(kind,who,img){
+  ruinAlert.className="";ruinAlert.classList.add(kind==="save"?"sv":"ruin");
+  ruinAlertTxt.textContent=kind==="save"?"СЕЙВ!":"РУИНЕР!";
+  ruinAlertWho.textContent=who||"";
+  ruinAlertImg.src=img||ruinAva.src;
+  void ruinAlert.offsetWidth;ruinAlert.classList.add("show");
+}
+const es = new EventSource("/events");
+es.addEventListener("effect",e=>{const d=JSON.parse(e.data);
+  if(d.type==="ruiner"&&d.on)ruinerAlert("ruin",d.user||"",null);
+  if(d.type==="save"&&d.on)ruinerAlert("save",d.user||"",null);});
+es.addEventListener("alert",e=>{const d=JSON.parse(e.data);
+  if(d.type==="ruiner"){ruinerAlert("ruin",d.nickname||d.username||"",d.avatar||null);return;}
+  if(d.type==="save"){ruinerAlert("save",d.nickname||d.username||"",d.avatar||null);return;}
+  showIdle(d);});
+es.addEventListener("tick",e=>{const s=JSON.parse(e.data);updRuin(s.ruiner);updUnfz(s);});
+es.addEventListener("spin",  e=>spinStrip(JSON.parse(e.data)));
+es.addEventListener("cards", e=>showCards(JSON.parse(e.data)));
+es.addEventListener("slot",  e=>{ const d=JSON.parse(e.data);
+  popBanner(d.label||"",d);
+  if(d.sign===1)confetti(); if(d.sign===-1)shake();
+  if(document.getElementById("c"+d.winIdx)) revealCard(d); });
+es.addEventListener("combo", e=>showCombo(JSON.parse(e.data).count));
+es.addEventListener("sound", e=>playSnd(JSON.parse(e.data)));
+es.addEventListener("config",()=>fetch("/api/config").then(r=>r.json()).then(j=>applyStyles(j.cfg.styles)));
+</script>
+</body>
+</html>

@@ -863,6 +863,24 @@ export const resetPackManifest = (gameId: string) =>
 export const packAdminList = () =>
   cmd<{ games: BuiltinGameMeta[] }>('pack_admin_list');
 
+// --- EFIR-таймер: node-движок (efir_node.rs, архивная реализация) -----------
+export interface EfirNodeState {
+  running: boolean;
+  port: number;
+  state: null | {
+    t: number; oppT: number; running: boolean; frozen: boolean;
+    reversed: boolean; ruined: boolean; mult: number; debuff: number;
+    likeTotal?: number; likeProg?: number;
+  };
+  urls: {
+    timer: string | null; roll: string | null; stats: string | null;
+    panel: string | null; remote: string | null;
+  };
+}
+export const efirNodeState = () => cmd<EfirNodeState>('efir_node_state');
+export const efirNodeAction = (action: Record<string, unknown>) =>
+  cmd<void>('efir_node_action', { action });
+
 // --- EFIR stream timer (efirtimer.rs) -----------------------------------------
 export const efirtimerStatus = () =>
   cmd<import('./types').EfirTimerStatus>('efirtimer_status');

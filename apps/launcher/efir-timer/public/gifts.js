@@ -1,0 +1,35 @@
+// Каталог подарков TikTok: id, название, цена (монеты), иконка.
+// База — реальные подарки из конфига; при подключении к стриму сервер
+// подмешивает полный актуальный каталог комнаты (GET /api/gifts).
+const GIFTS = [
+{id:"5655",name:"Rose",cost:1,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.png"},
+{id:"7934",name:"Heart Me",cost:1,icon:"https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/composed.b326356a360b67b367c5cae58fe337b1.png~tplv-resize:258:258.webp"},
+{id:"5827",name:"Ice Cream Cone",cost:1,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/968820bc85e274713c795a6aef3f7c67~tplv-obj.png"},
+{id:"16610",name:"Love Morocco",cost:1,icon:"https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aaa5839e596c700f9d38cddee0a21303.png~tplv-obj.png"},
+{id:"5658",name:"Perfume",cost:20,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/20b8f61246c7b6032777bb81bf4ee055~tplv-obj.png"},
+{id:"5879",name:"Doughnut",cost:30,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.png"},
+{id:"6427",name:"Hat and Mustache",cost:99,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/2f1e4f3f5c728ffbfa35705b480fdc92~tplv-obj.png"},
+{id:"5524",name:"Tsar",cost:100,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/cb1c3e6263d4b6c08301f8798dcb5a9b.png~tplv-obj.png"},
+{id:"5586",name:"Hearts",cost:199,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/934b5a10dee8376df5870a61d2ea5cb6.png~tplv-obj.webp"},
+{id:"5509",name:"Sunglasses",cost:199,icon:"https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/08af67ab13a8053269bf539fd27f3873.png~tplv-obj.png"},
+{id:"7168",name:"Money Gun",cost:500,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/e0589e95a2b41970f0f30f6202f5fce6~tplv-obj.webp"},
+{id:"9948",name:"You're Amazing",cost:500,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/b48c69f4df49c28391bcc069bbc31b41.png~tplv-obj.webp"},
+{id:"11583",name:"DJ Glasses",cost:500,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d4aad726e2759e54a924fbcd628ea143.png~tplv-obj.png"},
+{id:"12621",name:"Manifesting",cost:500,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/ca11566ae5a41ec8971cc00b51f78dac.png~tplv-obj.png"},
+{id:"5897",name:"Swan",cost:699,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/97a26919dbf6afe262c97e22a83f4bf1~tplv-obj.webp"},
+{id:"11046",name:"Galaxy",cost:1000,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28~tplv-obj.png"},
+{id:"5886",name:"Galaxy",cost:1000,icon:"https://cdn4.dps.vc/iblock/33e/33ec65ba07bdcde7975c9f271eed8161/80ea5438ec2ca8fe00ef38dd4d7b3b4b.png"},
+{id:"5596",name:"Silver Sports Car",cost:1000,icon:"https://cdn4.dps.vc/iblock/8b5/8b5f5642bfb977428531a332da5e4f3c/f1924ed9a683b476bfec562456f2a1fb.png"},
+{id:"10668",name:"Future Encounter",cost:1500,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/af980f4ec9ed73f3229df8dfb583abe6.png~tplv-obj.webp"},
+{id:"6820",name:"Whale diving",cost:2150,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/46fa70966d8e931497f5289060f9a794~tplv-obj.png"},
+{id:"12709",name:"Haunted house",cost:2200,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d4ecda892d1e933e390bbb980834a0ac.png~tplv-obj.webp"},
+{id:"5765",name:"Motorcycle",cost:2988,icon:"https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/motor_icon_green.png~tplv-obj.webp"},
+{id:"6646",name:"Leon the Kitten",cost:4888,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a7748baba012c9e2d98a30dce7cc5a27~tplv-obj.webp"},
+{id:"10669",name:"Future City",cost:6000,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/963b7c25aa2cedc0de22358342645e87.png~tplv-obj.webp"},
+{id:"6149",name:"Interstellar",cost:10000,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8520d47b59c202a4534c1560a355ae06~tplv-obj.png"},
+{id:"10670",name:"Future Journey",cost:15000,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/dd615b15ed696ee886064d5415dab688.png~tplv-obj.webp"},
+{id:"6369",name:"Lion",cost:29999,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.png"},
+{id:"6038",name:"TikTok Universe",cost:34999,icon:"https://cdn4.dps.vc/iblock/a79/a79204e0fab55cdc35ca0bdfa019face/8f06121e1c15be8566b3fc02982a2027.png"},
+{id:"9101",name:"TikTok Universe",cost:44999,icon:"https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.png"},
+];
+if (typeof module !== "undefined") module.exports = { GIFTS };

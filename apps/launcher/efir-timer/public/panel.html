@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Панель — Таймер</title>
+<style>
+  :root{--bg:#0f0b1e;--card:#1a1430;--line:#33295a;--text:#f5f3ff;--acc:#8b5cf6;--acc2:#c4b5fd}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:"Montserrat",system-ui,sans-serif;padding:18px;max-width:1100px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  h1 small{font-size:13px;opacity:.6;font-weight:400}
+  h2{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);margin:22px 0 10px;
+    border-bottom:1px solid var(--line);padding-bottom:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  label{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
+  input[type=text],input[type=number],select,textarea{background:#0d0a1c;border:1px solid var(--line);
+    border-radius:8px;color:var(--text);padding:7px 10px;font-family:inherit;font-size:13px}
+  input[type=number]{width:90px} input[type=color]{width:44px;height:30px;border:1px solid var(--line);
+    border-radius:6px;background:none;cursor:pointer}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+  button{background:var(--acc);border:0;border-radius:8px;color:#fff;font-weight:700;font-size:13px;
+    padding:8px 14px;cursor:pointer;font-family:inherit}
+  button:hover{filter:brightness(1.15)}
+  button.mini{padding:4px 10px;font-size:12px}
+  button.danger{background:#be3455} button.ghost{background:#2d2450}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;opacity:.6;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+  td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+  td input,td select{width:100%;padding:4px 6px;font-size:12px}
+  td input[type=number]{width:70px} td input[type=color]{width:34px;height:24px;padding:0}
+  .tag{display:inline-block;background:#2d2450;border-radius:6px;padding:2px 8px;font-size:11px;margin:2px}
+  #saved{position:fixed;bottom:16px;right:16px;background:#16a34a;color:#fff;padding:10px 18px;
+    border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+  #saved.on{opacity:1}
+  details{margin-top:8px} summary{cursor:pointer;font-size:13px;color:var(--acc2)}
+  textarea{width:100%;min-height:220px;font-family:ui-monospace,monospace;font-size:12px}
+  .links a{color:var(--acc2);font-size:13px;margin-right:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gift{display:inline-flex;align-items:center;gap:8px;background:#0d0a1c;border:1px solid var(--line);
+    border-radius:10px;padding:5px 10px 5px 5px}
+  .gift img{width:34px;height:34px;object-fit:contain;border-radius:6px}
+  .gift .gi{display:flex;flex-direction:column;line-height:1.15}
+  .gift .gi b{font-size:12px}.gift .gi span{font-size:11px;opacity:.6}
+  #gmodal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:50;
+    align-items:flex-start;justify-content:center;padding-top:6vh}
+  #gmodal.on{display:flex}
+  #gbox{background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(860px,94vw);
+    max-height:80vh;display:flex;flex-direction:column;padding:14px}
+  #gsearch{width:100%;margin-bottom:12px;padding:10px 14px;font-size:15px}
+  #ggrid{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+  .gcard{background:#0d0a1c;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .gcard:hover{border-color:var(--acc);background:#221a42}
+  .gcard img{width:56px;height:56px;object-fit:contain}
+  .gcard b{font-size:12px;line-height:1.15}
+  .gcard span{font-size:11px;color:var(--acc2);font-weight:700}
+</style>
+</head>
+<body>
+<h1>Таймер — панель <small>настройки · цвета · звуки · подарки</small></h1>
+<div class="links">
+  Окна для OBS (Browser Source): 
+  <a href="/timer.html?bg=solid" target="_blank">TIMER</a>
+  <a href="/roll.html?bg=solid" target="_blank">ROLL</a>
+  <a href="/stats.html?bg=solid" target="_blank">STATS</a>
+  <a href="/remote.html" target="_blank">ПУЛЬТ (звук отсюда)</a>
+</div>
+
+<div id="app">загрузка…</div>
+<div id="saved">Сохранено ✓</div>
+<div id="gmodal" onclick="if(event.target===this)this.classList.remove('on')">
+  <div id="gbox">
+    <input id="gsearch" type="text" placeholder="поиск подарка…" oninput="drawGifts(this.value)">
+    <div id="ggrid"></div>
+  </div>
+</div>
+
+<script>
+let cfg=null, sounds=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/"/g,"&quot;");
+const num=id=>+$(id).value||0, txt=id=>$(id).value, chk=id=>$(id).checked;
+
+async function load(){
+  const [c,s]=await Promise.all([fetch("/api/config").then(r=>r.json()),
+                                 fetch("/api/sounds").then(r=>r.json())]);
+  cfg=c.cfg; sounds=s.files;
+  (cfg.roulettes||[]).forEach(r=>{if(r.triggerType==="gift"&&!r.triggerGifts?.length)r.triggerGifts=[{}]});
+  loadGifts(); render();
+}
+
+const giftCell=(path)=>{const g=byPath(path)||{};return `<div class="gift">
+  ${g.icon?`<img src="${esc(g.icon)}" onerror="this.style.display='none'">`:`<img style="visibility:hidden">`}
+  <div class="gi"><b>${esc(g.name||"— не выбран —")}</b><span>${g.cost||0} монет · id ${esc(g.gift_id||"—")}</span></div>
+  <button class="mini" onclick="openGiftPicker('${path}')">Выбрать</button></div>`;};
+
+const SLOT_TYPES=["add_time","sub_time","set_time","reset_time","multiply_time","divide_time",
+  "reverse_time","ruiner","multiplier","debuff","extra_spin","swap_time","special"];
+const TARGETS=["self","opponent","all"];
+
+function render(){
+  const c=cfg,app=$("#app");
+  const rlts=(c.roulettes||[]).map((r,ri)=>`
+    <div class="card">
+      <div class="row">
+        <input type="checkbox" ${r.isEnabled?"checked":""} onchange="cfg.roulettes[${ri}].isEnabled=this.checked">
+        <input type="text" style="width:230px;font-weight:700" value="${esc(r.name)}" onchange="cfg.roulettes[${ri}].name=this.value">
+        <label>режим <select onchange="cfg.roulettes[${ri}].mode=this.value||undefined">
+          <option value="">лента</option><option value="cards" ${r.mode==="cards"?"selected":""}>карты</option></select></label>
+        <label>главная<input type="checkbox" ${r.isMain?"checked":""} onchange="cfg.roulettes[${ri}].isMain=this.checked"></label>
+        <label>в пульте<input type="checkbox" ${r.showInRemote!==false?"checked":""} onchange="cfg.roulettes[${ri}].showInRemote=this.checked"></label>
+        <label>кнопка<input type="color" value="${esc(r.remoteButtonColor||"#8b5cf6")}" onchange="cfg.roulettes[${ri}].remoteButtonColor=this.value"></label>
+        <button class="mini danger" onclick="cfg.roulettes.splice(${ri},1);render()">удалить</button>
+      </div>
+      <div class="row">
+        <label>триггер <select onchange="cfg.roulettes[${ri}].triggerType=this.value">
+          <option value="gift" ${r.triggerType==="gift"?"selected":""}>подарок</option>
+          <option value="like" ${r.triggerType==="like"?"selected":""}>лайки</option></select></label>
+        <label>порог лайков<input type="number" value="${r.likesThreshold||0}" onchange="cfg.roulettes[${ri}].likesThreshold=+this.value"></label>
+        <label>таймаут карт,с<input type="number" value="${r.choiceTimeoutSeconds||120}" onchange="cfg.roulettes[${ri}].choiceTimeoutSeconds=+this.value"></label>
+        ${r.triggerType==="gift"?giftCell(`roulettes[${ri}].triggerGifts[0]`):""}
+      </div>
+      <div class="row">
+        ${r.mode==="cards"
+          ?`<label>🔊 раздача карт <select onchange="sndPath('roulettes[${ri}].cardSound',this.value)">${sndOpts(r.cardSound)}</select></label>`
+          :`<label>🔊 прокрут <select onchange="sndPath('roulettes[${ri}].spinSound',this.value)">${sndOpts(r.spinSound)}</select></label>`}
+        <label>🔊 выигрыш <select onchange="sndPath('roulettes[${ri}].winSound',this.value)">${sndOpts(r.winSound)}</select></label>
+      </div>
+      <table>
+        <tr><th>название</th><th>тип</th><th>знач.</th><th>множ.</th><th>вес</th><th>цель</th><th>цвет</th><th>extra→</th><th>🔊</th><th></th></tr>
+        ${(r.slots||[]).map((s,si)=>`<tr>
+          <td><input type="text" value="${esc(s.label||"")}" onchange="cfg.roulettes[${ri}].slots[${si}].label=this.value"></td>
+          <td><select onchange="cfg.roulettes[${ri}].slots[${si}].type=this.value">${SLOT_TYPES.map(t=>`<option ${s.type===t?"selected":""}>${t}</option>`).join("")}</select></td>
+          <td><input type="number" value="${s.value||0}" onchange="cfg.roulettes[${ri}].slots[${si}].value=+this.value"></td>
+          <td><input type="number" value="${s.multiplierValue||""}" placeholder="x2" onchange="cfg.roulettes[${ri}].slots[${si}].multiplierValue=+this.value||undefined"></td>
+          <td><input type="number" value="${s.chance||1}" onchange="cfg.roulettes[${ri}].slots[${si}].chance=+this.value"></td>
+          <td><select onchange="cfg.roulettes[${ri}].slots[${si}].target=this.value">${TARGETS.map(t=>`<option ${s.target===t?"selected":""}>${t}</option>`).join("")}</select></td>
+          <td><input type="color" value="${esc(s.color||"#888888")}" onchange="cfg.roulettes[${ri}].slots[${si}].color=this.value"></td>
+          <td><select onchange="cfg.roulettes[${ri}].slots[${si}].extraSpinRouletteId=this.value||undefined">
+            <option value="">—</option>${cfg.roulettes.map(x=>`<option value="${x.id}" ${s.extraSpinRouletteId===x.id?"selected":""}>${esc((x.name||"").trim())}</option>`).join("")}</select></td>
+          <td><select onchange="sndPath('roulettes[${ri}].slots[${si}].sound',this.value)">${sndOpts(s.sound)}</select></td>
+          <td><button class="mini danger" onclick="cfg.roulettes[${ri}].slots.splice(${si},1);render()">✕</button></td>
+        </tr>`).join("")}
+      </table>
+      <button class="mini ghost" style="margin-top:8px" onclick="cfg.roulettes[${ri}].slots.push({id:Date.now()+'',label:'НОВЫЙ',type:'add_time',value:60,chance:50,target:'self',color:'#8b5cf6',isEnabled:true,isEliminable:false});render()">+ слот</button>
+    </div>`).join("");
+
+  const st=c.styles||{};
+  const colorRow=(k,name)=>`<label>${name}<input type="color" value="${esc(st[k]||"#888888")}" onchange="cfg.styles.${k}=this.value"></label>`;
+
+  const wcmds=Object.entries(c.walletCommands||{}).map(([k,w])=>`
+    <tr>
+      <td><span class="tag">${esc(k)}</span></td>
+      <td><input type="text" style="width:110px" value="${esc(w.command||"")}" onchange="cfg.walletCommands['${k}'].command=this.value"></td>
+      <td><select onchange="sndSel('${k}',this.value)"><option value="">— без звука —</option>
+        ${sounds.map(f=>`<option value="${f}" ${w.sound&&(w.sound.id===f||w.sound.file===f)?"selected":""}>${f}</option>`).join("")}
+        ${w.sound&&!sounds.includes(w.sound.id||w.sound.file)?`<option selected>⚠ ${esc(w.sound.title||w.sound.id||"файл?")}</option>`:""}
+      </select></td>
+      <td><input type="number" step="0.1" value="${w.sound?soundSec(w.sound,"trimStartMs"):0}" onchange="sndTrim('${k}','trimStartMs',this.value)" title="обрезка старт, с"></td>
+      <td><input type="number" step="0.1" value="${w.sound?soundSec(w.sound,"trimEndMs"):0}" onchange="sndTrim('${k}','trimEndMs',this.value)" title="обрезка конец, с"></td>
+      <td><input type="number" step="0.1" max="2" value="${w.sound?.soundVolume??1}" onchange="sndTrim('${k}','soundVolume',this.value)" title="громкость"></td>
+    </tr>`).join("");
+
+  app.innerHTML=`
+  <h2>Подключение</h2>
+  <div class="card"><div class="row">
+    <label>TikTok @<input type="text" style="width:200px" value="${esc(c.username||"")}" onchange="cfg.username=this.value"></label>
+    <label>режим донатов <select onchange="cfg.donationMode=this.value">
+      <option value="balance" ${c.donationMode==="balance"?"selected":""}>кошелёк (balance)</option>
+      <option value="instant" ${c.donationMode!=="balance"?"selected":""}>мгновенно</option></select></label>
+    <label>старт, сек<input type="number" value="${c.initialTime||120}" onchange="cfg.initialTime=+this.value"></label>
+    <label>подарок по умолч., сек<input type="number" value="${c.defaultGiftSeconds||1}" onchange="cfg.defaultGiftSeconds=+this.value"></label>
+    <label>общая громкость<input type="number" step="0.1" value="${c.volume||1}" onchange="cfg.volume=+this.value"></label>
+    <label>звук последних 10 сек<input type="checkbox" ${c.lowTimeSound?.enabled!==false?"checked":""} onchange="cfg.lowTimeSound=cfg.lowTimeSound||{};cfg.lowTimeSound.enabled=this.checked"></label>
+    <label>🔊 тик <select onchange="sndPath('lowTimeSound.sound',this.value)">${sndOpts(c.lowTimeSound?.sound)}</select></label>
+  </div></div>
+
+  <h2>Стандартные триггеры</h2>
+  <div class="card">
+    ${trig("freeze","ЩИТ/ФРИЗ","giftFreeze","freezeDuration","isFreezeEnabled","freezeDonationAmount")}
+    ${trig("unfreeze","РАЗМОРОЗКА","giftUnfreeze","unfreezeDuration",null,"unfreezeDonationAmount")}
+    ${trig("reverse","РАЗВОРОТ (переключ.)","giftReverse",null,"isReverseEnabled",null,"reverseWorksWhenShielded")}
+    ${trig("ruiner","РУИНА","giftRuiner","ruinerDuration","isRuinerEnabled","ruinerDonationAmount","ruinerWorksWhenShielded")}
+    ${trig("save","СЕЙВ (стоп руины)","giftSave",null,null,"saveDonationAmount","saveWorksWhenShielded")}
+    ${trig("settime","УСТАНОВКА","giftSetTime","setTimeValue","isSetTimeEnabled","setTimeDonationAmount")}
+    ${trig("reset","РЕСЕТ","giftReset",null,"isResetEnabled","resetDonationAmount")}
+    <div class="row" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
+      <input type="checkbox" ${c.isMultiplierGiftEnabled?"checked":""} onchange="cfg.isMultiplierGiftEnabled=this.checked">
+      <b style="width:150px">МНОЖИТЕЛЬ</b>${giftCell("giftMultiplier")}
+      <label>x<input type="number" value="${c.multiplierValue||2}" onchange="cfg.multiplierValue=+this.value"></label>
+      <label>длит.,с<input type="number" value="${c.multiplierDuration||60}" onchange="cfg.multiplierDuration=+this.value"></label>
+      <label>порог ₽<input type="number" style="width:80px" value="${c.multiplierDonationAmount||""}" onchange="cfg.multiplierDonationAmount=this.value?+this.value:''"></label>
+    </div>
+    <div class="row" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
+      <input type="checkbox" ${c.isDebuffGiftEnabled?"checked":""} onchange="cfg.isDebuffGiftEnabled=this.checked">
+      <b style="width:150px">ДЕБАФФ</b>${giftCell("giftDebuff")}
+      <label>x<input type="number" value="${c.debuffValue||2}" onchange="cfg.debuffValue=+this.value"></label>
+      <label>длит.,с<input type="number" value="${c.debuffDuration||60}" onchange="cfg.debuffDuration=+this.value"></label>
+      <label>порог ₽<input type="number" style="width:80px" value="${c.debuffDonationAmount||""}" onchange="cfg.debuffDonationAmount=this.value?+this.value:''"></label>
+    </div>
+    <div class="row" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
+      <input type="checkbox" ${c.bonusEnabled?"checked":""} onchange="cfg.bonusEnabled=this.checked">
+      <b style="width:150px">БОНУС (рандом)</b>
+      <label>мин,с<input type="number" value="${c.bonusMin||60}" onchange="cfg.bonusMin=+this.value"></label>
+      <label>макс,с<input type="number" value="${c.bonusMax||300}" onchange="cfg.bonusMax=+this.value"></label>
+      <span style="font-size:12px;opacity:.6">случайные секунды за любой донат</span>
+    </div>
+    <div class="row">
+      <span style="font-size:12px;opacity:.7">Рулетка «ЗАРУИНЕНО!» после отсчёта руины — слоты +N сек:</span>
+      <label>мин,с<input type="number" value="${c.ruinerMinTime||60}" onchange="cfg.ruinerMinTime=+this.value"></label>
+      <label>макс,с<input type="number" value="${c.ruinerMaxTime||300}" onchange="cfg.ruinerMaxTime=+this.value"></label>
+    </div>
+  </div>
+
+  <h2>Штрафы</h2>
+  <div class="card"><table>
+    <tr><th>вкл</th><th>подарок</th><th>штраф, сек</th><th></th></tr>
+    ${(c.penalties||[]).map((p,i)=>`<tr>
+      <td><input type="checkbox" ${p.isEnabled?"checked":""} onchange="cfg.penalties[${i}].isEnabled=this.checked"></td>
+      <td>${giftCell(`penalties[${i}].gift`)}</td>
+      <td><input type="number" value="${p.penaltyAmount||0}" onchange="cfg.penalties[${i}].penaltyAmount=+this.value"></td>
+      <td><button class="mini danger" onclick="cfg.penalties.splice(${i},1);render()">✕</button></td></tr>`).join("")}
+  </table>
+  <button class="mini ghost" style="margin-top:8px" onclick="cfg.penalties.push({id:Date.now()+'',isEnabled:true,gift:{name:'',gift_id:'',ids:[''],cost:0},penaltyAmount:600,worksWhenShielded:false});render()">+ штраф</button></div>
+
+  <h2>Кастомные подарки</h2>
+  <div class="card"><table>
+    <tr><th>вкл</th><th>подарок</th><th>действие</th><th>сек</th><th></th></tr>
+    ${(c.customGifts||[]).map((g,i)=>`<tr>
+      <td><input type="checkbox" ${g.isEnabled?"checked":""} onchange="cfg.customGifts[${i}].isEnabled=this.checked"></td>
+      <td>${giftCell(`customGifts[${i}].gift`)}</td>
+      <td><select onchange="cfg.customGifts[${i}].type=this.value"><option value="add" ${g.type==="add"?"selected":""}>+время</option><option value="sub" ${g.type==="sub"?"selected":""}>−время</option></select></td>
+      <td><input type="number" value="${g.value||0}" onchange="cfg.customGifts[${i}].value=+this.value"></td>
+      <td><button class="mini danger" onclick="cfg.customGifts.splice(${i},1);render()">✕</button></td></tr>`).join("")}
+  </table>
+  <button class="mini ghost" style="margin-top:8px" onclick="cfg.customGifts.push({id:Date.now()+'',isEnabled:true,type:'add',value:60,gift:{name:'',gift_id:'',ids:[''],cost:0},worksWhenShielded:false});render()">+ подарок</button></div>
+
+  <h2>Лайки и подписки</h2>
+  <div class="card">
+    <div class="row">
+      <label>лайки вкл<input type="checkbox" ${c.likesEnabled?"checked":""} onchange="cfg.likesEnabled=this.checked"></label>
+      <label>каждые N лайков<input type="number" value="${c.likeThreshold||100}" onchange="cfg.likeThreshold=+this.value"></label>
+      <label>±сек<input type="number" value="${c.likeTime||-1}" onchange="cfg.likeTime=+this.value"></label>
+      <label title="работает под щитом">под щитом<input type="checkbox" ${c.likesWorksWhenShielded?"checked":""} onchange="cfg.likesWorksWhenShielded=this.checked"></label>
+      <label>🔊 <select onchange="sndPath('likesSound',this.value)">${sndOpts(c.likesSound)}</select></label>
+    </div>
+    <div class="row">
+      <label>подписки вкл<input type="checkbox" ${c.subsEnabled?"checked":""} onchange="cfg.subsEnabled=this.checked"></label>
+      <label>+сек за подписку<input type="number" value="${c.subTime||5}" onchange="cfg.subTime=+this.value"></label>
+      <label title="работает под щитом">под щитом<input type="checkbox" ${c.subsWorksWhenShielded?"checked":""} onchange="cfg.subsWorksWhenShielded=this.checked"></label>
+      <label>🔊 <select onchange="sndPath('subsSound',this.value)">${sndOpts(c.subsSound)}</select></label>
+    </div>
+  </div>
+
+  <h2>Команды чата и звуки</h2>
+  <div class="card">
+    <div style="font-size:12px;opacity:.6;margin-bottom:8px">файлы клади в <b>public\\sounds\\</b> — появятся в списке. Колонки: команда · файл · старт,с · конец,с · громкость</div>
+    <table><tr><th>триггер</th><th>команда</th><th>звук</th><th>старт</th><th>конец</th><th>громк.</th></tr>${wcmds}</table>
+  </div>
+
+  <h2>Рулетки (${(c.roulettes||[]).length})</h2>
+  ${rlts}
+  <button class="mini ghost" onclick="cfg.roulettes.push({id:crypto.randomUUID(),name:'НОВАЯ РУЛЕТКА',isEnabled:true,isMain:false,triggerType:'gift',triggerGifts:[],slots:[],showInRemote:true,remoteButtonColor:'#8b5cf6',likesThreshold:100000});render()">+ рулетка</button>
+
+  <h2>Цвета и оформление</h2>
+  <div class="card">
+    <div class="row">
+      <label>тема<input type="text" style="width:110px" value="${esc(st.themeId||"")}" onchange="cfg.styles.themeId=this.value"></label>
+      ${colorRow("roulettePrimary","рулетка 1")}${colorRow("rouletteSecondary","рулетка 2")}
+      ${colorRow("rouletteSurface","фон")}${colorRow("rouletteText","текст")}
+    </div>
+    <div class="row">
+      ${colorRow("timerColor","цифры")}${colorRow("buffColor","бафф")}
+      ${colorRow("debuffColor","дебафф")}${colorRow("floatPlusColor","+числа")}
+      ${colorRow("floatMinusColor","−числа")}${colorRow("buffCardBg","карта бафф")}
+      ${colorRow("debuffCardBg","карта дебафф")}
+    </div>
+    <div class="row">
+      <label>свечение<input type="number" step="0.1" min="0" max="2" value="${st.timerGlow??0.6}" onchange="cfg.styles.timerGlow=+this.value"></label>
+      <label>обводка<input type="checkbox" ${st.enableStroke?"checked":""} onchange="cfg.styles.enableStroke=this.checked"></label>
+      <label>шрифт<input type="text" style="width:220px" value="${esc((st.fontFamily||"").replace(/\\\\?"/g,'"'))}" onchange="cfg.styles.fontFamily=this.value"></label>
+    </div>
+  </div>
+
+  <h2>Тест</h2>
+  <div class="card"><div class="row">
+    <button class="mini ghost" onclick="act('like',{count:1000})">+1000 лайков</button>
+    <button class="mini ghost" onclick="act('sub')">подписка</button>
+    <button class="mini ghost" onclick="act('start')">▶ старт</button>
+    <button class="mini ghost" onclick="act('pause')">⏸ стоп</button>
+  </div></div>
+
+  <div style="margin:26px 0 60px;display:flex;gap:10px">
+    <button onclick="save()">💾 СОХРАНИТЬ ВСЁ</button>
+    <button class="ghost" onclick="load()">↻ перечитать</button>
+  </div>
+
+  <details><summary>RAW JSON (расширенно)</summary>
+    <textarea id="raw"></textarea>
+    <button class="mini" style="margin-top:6px" onclick="cfg=JSON.parse($('#raw').value);render()">применить JSON</button>
+  </details>`;
+  $("#raw").value=JSON.stringify(cfg,null,1);
+}
+function trig(key,name,gpath,durPath,enPath,damtPath,shieldPath){
+  const c=cfg,g=c[gpath]||{};
+  return `<div class="row" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
+    ${enPath?`<input type="checkbox" ${c[enPath]?"checked":""} onchange="cfg.${enPath}=this.checked">`:""}
+    <b style="width:150px">${name}</b>${giftCell(gpath)}
+    ${durPath?`<label>${durPath==="setTimeValue"?"= сек":"длит.,с"}<input type="number" value="${c[durPath]||0}" onchange="cfg.${durPath}=+this.value"></label>`:""}
+    ${damtPath?`<label>порог ₽<input type="number" style="width:80px" title="срабатывает при сумме доната ≥" value="${c[damtPath]||""}" onchange="cfg.${damtPath}=this.value?+this.value:''"></label>`:""}
+    ${shieldPath?`<label title="работает даже под щитом">под щитом<input type="checkbox" ${c[shieldPath]?"checked":""} onchange="cfg.${shieldPath}=this.checked"></label>`:""}
+    <label>команда<input type="text" style="width:100px" value="${esc(cfg.walletCommands?.[key]?.command||"")}" onchange="cfg.walletCommands['${key}']=cfg.walletCommands['${key}']||{};cfg.walletCommands['${key}'].command=this.value"></label>
+  </div>`;
+}
+function setG(path,k,v){const parts=path.split(".");let o=cfg;for(const p of parts)o=o[p];o[k]=v;}
+function soundSec(s,k){return ((s[k]||0)/1000).toFixed(1).replace(/\.0$/,"");}
+function sndSel(k,f){const w=cfg.walletCommands[k]=cfg.walletCommands[k]||{};
+  w.sound=f?{id:f,file:f,title:f,soundVolume:1,trimStartMs:0,trimEndMs:0,source:"local"}:null;}
+function sndOpts(snd){const cur=snd&&(snd.id||snd.file);
+  return `<option value="">—</option>`+
+    sounds.map(f=>`<option value="${f}" ${cur===f?"selected":""}>${f}</option>`).join("")+
+    (cur&&!sounds.includes(cur)?`<option value="${cur}" selected>⚠ ${esc(snd.title||cur)}</option>`:"");}
+function sndPath(path,f){setByPath(path,f?{id:f,file:f,title:f,soundVolume:1,trimStartMs:0,trimEndMs:0,source:"local"}:null);}
+function sndTrim(k,f,v){const w=cfg.walletCommands[k];if(!w)return;
+  if(f==="soundVolume"){if(w.sound)w.sound.soundVolume=+v;}
+  else{if(w.sound)w.sound[f]=Math.round(+v*1000);}}
+const bnick={get value(){return $("#bnick").value}};
+const bbal={get value(){return $("#bbal").value}};
+/* ---------- пикер подарков ---------- */
+let giftsList=[],gpath=null;
+function byPath(p){return p.split(".").reduce((o,k)=>{const m=k.match(/(.+)\[(\d+)\]$/);
+  return o==null?o:(m?(o[m[1]]||[])[+m[2]]:o[k])},cfg)}
+function setByPath(p,v){const ks=p.split(".");const last=ks.pop();let o=cfg;
+  for(const k of ks){const m=k.match(/(.+)\[(\d+)\]$/);o=m?o[m[1]][+m[2]]:o[k];if(o==null)return}
+  const m=last.match(/(.+)\[(\d+)\]$/);if(m){o[m[1]][+m[2]]=v}else o[last]=v}
+async function loadGifts(){try{giftsList=(await fetch("/api/gifts").then(r=>r.json())).gifts||[]}catch{}}
+function openGiftPicker(path){gpath=path;$("#gmodal").classList.add("on");
+  $("#gsearch").value="";drawGifts("");$("#gsearch").focus()}
+function drawGifts(q){q=(q||"").toLowerCase();
+  $("#ggrid").innerHTML=giftsList
+    .filter(g=>!q||(g.name||"").toLowerCase().includes(q)||String(g.id).includes(q))
+    .map(g=>`<div class="gcard" onclick="pickGift('${g.id}')">
+      <img src="${esc(g.icon||"")}" onerror="this.style.visibility='hidden'">
+      <b>${esc(g.name||g.id)}</b><span>${g.cost||0} монет</span></div>`).join("")
+    ||"<div style='opacity:.5;padding:20px;grid-column:1/-1'>не найдено — впиши свой ник TikTok для полного каталога</div>"}
+function pickGift(id){const g=giftsList.find(x=>String(x.id)===String(id));if(!g)return;
+  const cur=byPath(gpath)||{};
+  setByPath(gpath,{gift_id:String(g.id),ids:[String(g.id)],name:g.name,cost:g.cost,
+    icon:g.icon||"",updated_at:cur.updated_at||""});
+  $("#gmodal").classList.remove("on");render()}
+function act(type,extra){fetch("/api/action",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type,...extra})});}
+async function save(){
+  await fetch("/api/config",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cfg})});
+  $("#saved").classList.add("on");setTimeout(()=>$("#saved").classList.remove("on"),1400);
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,1454 @@
+{
+  "donationMode": "direct",
+  "walletCommands": {
+    "custom:1790457853572": {
+      "command": "",
+      "sound": null
+    },
+    "custom:1790457868725": {
+      "command": "!кит",
+      "sound": null
+    },
+    "custom:1790457883350": {
+      "command": "!юник",
+      "sound": null
+    },
+    "custom:1790457898871": {
+      "command": "!город",
+      "sound": null
+    },
+    "custom:1790457914000": {
+      "command": "!путешествие",
+      "sound": null
+    },
+    "custom:1790457928065": {
+      "command": "",
+      "sound": null
+    },
+    "freeze": {
+      "command": "!щит",
+      "sound": null
+    },
+    "penalty:1790457787007": {
+      "command": "!пушка",
+      "sound": null
+    },
+    "penalty:1790457798280": {
+      "command": "!дом",
+      "sound": null
+    },
+    "reset": {
+      "command": "!лев",
+      "sound": null
+    },
+    "reverse": {
+      "command": "!разворот",
+      "sound": {
+        "creator": "Звукограм",
+        "durationMs": 4650,
+        "ext": ".mp3",
+        "id": "audio-25806983d1ba8461d5e3ea10.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-25806983d1ba8461d5e3ea10.mp3",
+        "playDurationMs": 4650,
+        "remoteUrl": "https://zvukogram.com/mp3/33/kiss.mp3",
+        "soundVolume": 0.8,
+        "source": "zvukogram",
+        "sourceUrl": "https://zvukogram.com/zvuk/32627/",
+        "title": "Короткий нежный поцелуй",
+        "trimEndMs": 4650,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-25806983d1ba8461d5e3ea10.mp3"
+      }
+    },
+    "roulette:2ebbb6ae-ba95-42f9-9313-daf300d381ad": {
+      "command": "!хард",
+      "sound": {
+        "creator": "С компьютера",
+        "durationMs": 3213,
+        "id": "audio-df8f2c8c7e399a1a9101e2a1.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-df8f2c8c7e399a1a9101e2a1.mp3",
+        "playDurationMs": 3213,
+        "soundVolume": 0.58,
+        "source": "local",
+        "title": "zvukovoj-jeffekt-gorna-futbolnogo-bolelschika",
+        "trimEndMs": 3213,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-df8f2c8c7e399a1a9101e2a1.mp3"
+      }
+    },
+    "roulette:84f5ec2e-d784-4914-931e-85ce8dd2e092": {
+      "command": "!судьба3",
+      "sound": null
+    },
+    "roulette:886017b4-1106-4643-b6b6-40d346571b3c": {
+      "command": "!свобода",
+      "sound": {
+        "creator": "С компьютера",
+        "durationMs": 18599,
+        "id": "audio-d7fe387868d9a69f08902d23.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-d7fe387868d9a69f08902d23.mp3",
+        "playDurationMs": 11250,
+        "soundVolume": 1,
+        "source": "local",
+        "title": "Sound_19078",
+        "trimEndMs": 11250,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-d7fe387868d9a69f08902d23.mp3"
+      }
+    },
+    "roulette:e289a556-3896-41ed-8500-42a6fd582a3a": {
+      "command": "!судьба2",
+      "sound": {
+        "creator": "С компьютера",
+        "durationMs": 6766,
+        "id": "audio-f0273e07f6031bc14287a371.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-f0273e07f6031bc14287a371.mp3",
+        "playDurationMs": 6766,
+        "soundVolume": 0.7,
+        "source": "local",
+        "title": "two-feet-go-fck-yourself-mp3cut_vO4OhXK",
+        "trimEndMs": 6766,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-f0273e07f6031bc14287a371.mp3"
+      }
+    },
+    "roulette:ea5a19eb-4a7e-4d1e-a99b-caf749bbdf76": {
+      "command": "!судьба1",
+      "sound": null
+    },
+    "ruin": {
+      "command": "!руина",
+      "sound": {
+        "creator": "С компьютера",
+        "durationMs": 4127,
+        "id": "audio-a44795f6b0a46f1fd7b69cae.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-a44795f6b0a46f1fd7b69cae.mp3",
+        "playDurationMs": 1700,
+        "soundVolume": 0.72,
+        "source": "local",
+        "title": "КОРОНА",
+        "trimEndMs": 1700,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-a44795f6b0a46f1fd7b69cae.mp3"
+      }
+    },
+    "save": {
+      "command": "!сейв",
+      "sound": {
+        "creator": "С компьютера",
+        "durationMs": 1437,
+        "id": "audio-efa173105352c5a73e5f6f80.mp3",
+        "localPath": "C:\\Users\\Пользователь\\AppData\\Roaming\\NNSI App\\apps\\profiles\\tiktimer\\trigger-sounds\\audio-efa173105352c5a73e5f6f80.mp3",
+        "playDurationMs": 1437,
+        "soundVolume": 1,
+        "source": "local",
+        "title": "ПОБЕДА",
+        "trimEndMs": 1437,
+        "trimStartMs": 0,
+        "url": "file:///C:/Users/%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/AppData/Roaming/NNSI%20App/apps/profiles/tiktimer/trigger-sounds/audio-efa173105352c5a73e5f6f80.mp3"
+      }
+    },
+    "settime": {
+      "command": "!львенок",
+      "sound": null
+    },
+    "unfreeze": {
+      "command": "!сщит",
+      "sound": null
+    }
+  },
+  "username": "",
+  "defaultGiftsEnabled": true,
+  "defaultGiftSeconds": 1,
+  "initialTime": 120,
+  "bonusEnabled": false,
+  "bonusMin": 60,
+  "bonusMax": 300,
+  "isFreezeEnabled": true,
+  "giftFreeze": {
+    "cost": 500,
+    "gift_id": "12621",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/ca11566ae5a41ec8971cc00b51f78dac.png~tplv-obj.png",
+    "ids": [
+      "12621",
+      "11852"
+    ],
+    "name": "Manifesting",
+    "updated_at": "2026-05-13T19:40:28.459299+00:00"
+  },
+  "freezeDuration": 300,
+  "freezeDonationAmount": "",
+  "giftUnfreeze": {
+    "cost": 500,
+    "gift_id": "9948",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/b48c69f4df49c28391bcc069bbc31b41.png~tplv-obj.webp",
+    "ids": [
+      "9948"
+    ],
+    "name": "You’re Amazing",
+    "updated_at": "2026-05-08T11:15:02.091077+00:00"
+  },
+  "unfreezeDuration": 300,
+  "unfreezeDonationAmount": "",
+  "isReverseEnabled": true,
+  "giftReverse": {
+    "cost": 199,
+    "gift_id": "5586",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/934b5a10dee8376df5870a61d2ea5cb6.png~tplv-obj.webp",
+    "ids": [
+      "5586"
+    ],
+    "name": "Hearts",
+    "updated_at": "2026-05-08T11:19:07.276634+00:00"
+  },
+  "reverseDonationAmount": "",
+  "isRuinerEnabled": true,
+  "giftRuiner": {
+    "cost": 100,
+    "gift_id": "5524",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/cb1c3e6263d4b6c08301f8798dcb5a9b.png~tplv-obj.png",
+    "ids": [
+      "5524"
+    ],
+    "name": "Tsar",
+    "updated_at": "2026-05-08T17:17:46.657496+00:00"
+  },
+  "ruinerDonationAmount": "",
+  "ruinerDuration": 60,
+  "ruinerMinTime": 60,
+  "ruinerMaxTime": 600,
+  "giftSave": {
+    "cost": 99,
+    "gift_id": "6427",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/2f1e4f3f5c728ffbfa35705b480fdc92~tplv-obj.png",
+    "ids": [
+      "6427"
+    ],
+    "name": "Hat and Mustache",
+    "updated_at": "2026-09-27T01:34:22.809802+00:00"
+  },
+  "saveDonationAmount": "",
+  "isPenaltyEnabled": true,
+  "penalties": [
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 500,
+        "gift_id": "7168",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/e0589e95a2b41970f0f30f6202f5fce6~tplv-obj.webp",
+        "ids": [
+          "7168"
+        ],
+        "name": "Money Gun",
+        "updated_at": "2026-05-08T11:11:36.266692+00:00"
+      },
+      "id": "1790457787007",
+      "isEnabled": true,
+      "penaltyAmount": 600,
+      "penaltyThreshold": 300,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 2200,
+        "gift_id": "12709",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d4ecda892d1e933e390bbb980834a0ac.png~tplv-obj.webp",
+        "ids": [
+          "12709"
+        ],
+        "name": "Haunted house",
+        "updated_at": "2026-08-19T18:38:26.681715+00:00"
+      },
+      "id": "1790457798280",
+      "isEnabled": true,
+      "penaltyAmount": 3600,
+      "penaltyThreshold": 300,
+      "worksWhenShielded": false
+    }
+  ],
+  "isSetTimeEnabled": true,
+  "giftSetTime": {
+    "cost": 4888,
+    "gift_id": "6646",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a7748baba012c9e2d98a30dce7cc5a27~tplv-obj.webp",
+    "ids": [
+      "6646"
+    ],
+    "name": "Leon the Kitten",
+    "updated_at": "2026-05-08T11:24:23.594335+00:00"
+  },
+  "setTimeValue": 300,
+  "setTimeDonationAmount": "",
+  "isResetEnabled": true,
+  "giftReset": {
+    "cost": 29999,
+    "gift_id": "6369",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.webp",
+    "ids": [
+      "6369"
+    ],
+    "name": "Lion",
+    "updated_at": "2026-05-08T11:36:38.189153+00:00"
+  },
+  "resetDonationAmount": "",
+  "isMultiplierGiftEnabled": false,
+  "multiplierValue": 2,
+  "multiplierDuration": 60,
+  "giftMultiplier": {
+    "cost": 1,
+    "gift_id": "16610",
+    "icon": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aaa5839e596c700f9d38cddee0a21303.png~tplv-obj.png",
+    "ids": [
+      "16610"
+    ],
+    "name": "Love Morocco",
+    "updated_at": "2026-09-27T01:49:28.525277+00:00"
+  },
+  "multiplierDonationAmount": "",
+  "isDebuffGiftEnabled": false,
+  "debuffValue": 2,
+  "debuffDuration": 60,
+  "giftDebuff": null,
+  "debuffDonationAmount": "",
+  "likesEnabled": true,
+  "likeThreshold": 100,
+  "likeTime": -1,
+  "likesWorksWhenShielded": false,
+  "likesSound": null,
+  "subsEnabled": true,
+  "subTime": 5,
+  "subsWorksWhenShielded": false,
+  "subsSound": null,
+  "customGifts": [
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 1,
+        "gift_id": "7934",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/composed.501ef39b81a6744268b4cfb51e8bbd29.png~tplv-resize:258:258.webp",
+        "ids": [
+          "7934"
+        ],
+        "name": "Heart Me",
+        "updated_at": "2026-05-08T10:15:05.337284+00:00"
+      },
+      "id": "1790457853572",
+      "isEnabled": true,
+      "type": "sub",
+      "value": 10,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 2150,
+        "gift_id": "6820",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/46fa70966d8e931497f5289060f9a794~tplv-obj.png",
+        "ids": [
+          "6820"
+        ],
+        "name": "Whale diving",
+        "updated_at": "2026-05-08T11:27:54.936881+00:00"
+      },
+      "id": "1790457868725",
+      "isEnabled": true,
+      "type": "add",
+      "value": 3600,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 44999,
+        "gift_id": "9101",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.png",
+        "ids": [
+          "9101",
+          "9072"
+        ],
+        "name": "TikTok Universe",
+        "updated_at": "2026-05-08T11:30:34.420708+00:00"
+      },
+      "id": "1790457883350",
+      "isEnabled": true,
+      "type": "add",
+      "value": 86400,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 6000,
+        "gift_id": "10669",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/963b7c25aa2cedc0de22358342645e87.png~tplv-obj.webp",
+        "ids": [
+          "10669"
+        ],
+        "name": "Future City",
+        "updated_at": "2026-05-08T11:12:33.970484+00:00"
+      },
+      "id": "1790457898871",
+      "isEnabled": true,
+      "type": "add",
+      "value": 10800,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 15000,
+        "gift_id": "10670",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/dd615b15ed696ee886064d5415dab688.png~tplv-obj.webp",
+        "ids": [
+          "10670"
+        ],
+        "name": "Future Journey",
+        "updated_at": "2026-08-17T01:03:51+00:00"
+      },
+      "id": "1790457914000",
+      "isEnabled": true,
+      "type": "add",
+      "value": 36000,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": {
+        "cost": 2200,
+        "gift_id": "12709",
+        "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d4ecda892d1e933e390bbb980834a0ac.png~tplv-obj.webp",
+        "ids": [
+          "12709"
+        ],
+        "name": "Haunted house",
+        "updated_at": "2026-08-19T18:38:26.681715+00:00"
+      },
+      "id": "1790457928065",
+      "isEnabled": true,
+      "type": "sub",
+      "value": 3600,
+      "worksWhenShielded": false
+    },
+    {
+      "donationAmount": "",
+      "gift": null,
+      "id": "1791218950379",
+      "isEnabled": true,
+      "type": "add",
+      "value": 60,
+      "worksWhenShielded": false
+    }
+  ],
+  "roulettes": [
+    {
+      "addsCost": false,
+      "donationAmount": "",
+      "id": "2ebbb6ae-ba95-42f9-9313-daf300d381ad",
+      "isEnabled": true,
+      "isMain": true,
+      "likesThreshold": 100000,
+      "name": "HARD РУЛЕТКА (ГАЛАТИКА)",
+      "remoteButtonColor": "#ee2f56",
+      "slots": [
+        {
+          "chance": 50,
+          "color": "#ae00ff",
+          "id": "1790458043017",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС ЧАС",
+          "target": "self",
+          "type": "add_time",
+          "value": 3600
+        },
+        {
+          "chance": 50,
+          "color": "#ff7b00",
+          "id": "1790458043641",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС 5 ЧАСОВ",
+          "target": "self",
+          "type": "add_time",
+          "value": 18000
+        },
+        {
+          "chance": 1,
+          "color": "#ff0000",
+          "id": "1790458043809",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОБНУЛЕНИЕ",
+          "target": "self",
+          "type": "reset_time",
+          "value": 60
+        },
+        {
+          "chance": 6,
+          "color": "#ff0011",
+          "id": "1790458043961",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОСТАЁТСЯ 5 МИНУТ",
+          "target": "self",
+          "type": "set_time",
+          "value": 300
+        },
+        {
+          "chance": 50,
+          "color": "#ff0066",
+          "id": "1790458044105",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "X2 МНОЖИТЕЛЬ ТАЙМЕРА",
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#ff00f7",
+          "id": "1790458044249",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ДЕЛЕНИЕ ТАЙМЕРА НА 2 ",
+          "target": "self",
+          "type": "divide_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#11ff00",
+          "id": "1790458044377",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВСЕ ПОДАРКИ x5 ПЛЮС",
+          "multiplierValue": 5,
+          "target": "self",
+          "type": "multiplier",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#00eeff",
+          "id": "1790458044521",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ЕЩЁ 2 ПРОКРУТА",
+          "target": "self",
+          "type": "extra_spin",
+          "value": 2
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790458044641",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "МИНУС ЧАС СОПЕРНИКУ",
+          "target": "all",
+          "type": "sub_time",
+          "value": 3600
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790458044793",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС ЧАС СОПЕРНИКУ",
+          "target": "all",
+          "type": "add_time",
+          "value": 3600
+        },
+        {
+          "chance": 50,
+          "color": "#fbff00",
+          "id": "1790458044937",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОБМЕН ТАЙМЕРОМ",
+          "target": "opponent",
+          "type": "swap_time",
+          "value": 60
+        },
+        {
+          "chance": 30,
+          "color": "#b75757",
+          "id": "1790458045073",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "+24 ЧАСА",
+          "target": "self",
+          "type": "add_time",
+          "value": 86400
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "extraSpinRouletteId": "ef5e8e20-6f97-4d7f-a4bc-b1527e810ab9",
+          "id": "1790458045481",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "2 ПРОКРУТА СОПЕРНИКУ",
+          "target": "all",
+          "type": "extra_spin",
+          "value": 2
+        },
+        {
+          "chance": 30,
+          "color": "#ff0008",
+          "id": "1790458045641",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "+48 ЧАСОВ",
+          "target": "self",
+          "type": "add_time",
+          "value": 172800
+        },
+        {
+          "chance": 50,
+          "color": "#0008ff",
+          "id": "1790458046121",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ДЕЛЕНИЕ ТАЙМЕРА НА ТРИ",
+          "multiplierValue": 3,
+          "target": "self",
+          "type": "divide_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#fff700",
+          "id": "1790458046281",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВСЕ ПОДАРКИ x5 МИНУС",
+          "multiplierValue": 5,
+          "target": "self",
+          "type": "debuff",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790458934800",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПРОКРУТ HARD СОПЕРНИКУ",
+          "target": "opponent",
+          "type": "extra_spin",
+          "value": 1
+        }
+      ],
+      "triggerGifts": [
+        {
+          "cost": 1000,
+          "gift_id": "11046",
+          "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28.png~tplv-obj.png",
+          "ids": [
+            "11046"
+          ],
+          "name": "Galaxy",
+          "updated_at": "2026-05-08T10:25:11.278859+00:00"
+        }
+      ],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "spinSound": {
+        "id": "wheel.mp3",
+        "file": "wheel.mp3",
+        "title": "Колесо раскручивается (мягк.)",
+        "soundVolume": 0.9,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "donationAmount": "",
+      "id": "ef5e8e20-6f97-4d7f-a4bc-b1527e810ab9",
+      "isEnabled": false,
+      "isMain": false,
+      "likesThreshold": 20000,
+      "name": "ЗА ЛАЙКИ ",
+      "remoteButtonColor": "#8e11b0",
+      "slots": [
+        {
+          "chance": 50,
+          "color": "#11ff00",
+          "id": "1790459293778",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "МИНУС 30 МИНУТ",
+          "target": "self",
+          "type": "sub_time",
+          "value": 1800
+        },
+        {
+          "chance": 50,
+          "color": "#ff00f7",
+          "id": "1790459346037",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС 30 МИНУТ",
+          "target": "self",
+          "type": "add_time",
+          "value": 1800
+        },
+        {
+          "chance": 50,
+          "color": "#00ffbf",
+          "id": "1790459366111",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ЕЩЁ 2 ПРОКРУТА",
+          "target": "self",
+          "type": "extra_spin",
+          "value": 2
+        },
+        {
+          "chance": 5,
+          "color": "#ff0000",
+          "id": "1790459412154",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОСТАЁТСЯ 5 МИНУТ",
+          "target": "self",
+          "type": "set_time",
+          "value": 300
+        },
+        {
+          "chance": 50,
+          "color": "#78318c",
+          "id": "1790459441556",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОБМЕН ТАЙМЕРОМ",
+          "target": "opponent",
+          "type": "swap_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790459463277",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "2 ПРОКРУТА СОПЕРНИКУ",
+          "target": "all",
+          "type": "extra_spin",
+          "value": 2
+        },
+        {
+          "chance": 50,
+          "color": "#6600ff",
+          "id": "1790459498856",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС ЧАС",
+          "target": "self",
+          "type": "add_time",
+          "value": 3600
+        },
+        {
+          "chance": 50,
+          "color": "#b838b2",
+          "id": "1790459522234",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "РАЗВОРОТ ВРЕМЕНИ",
+          "target": "self",
+          "type": "reverse_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#5a74dd",
+          "id": "1790459570374",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ДЕЛЕНИЕ ТАЙМЕРА НА ДВА ",
+          "target": "self",
+          "type": "divide_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#342333",
+          "id": "1790459635842",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС 30 МИНУТ СОПЕРНИКУ",
+          "target": "all",
+          "type": "add_time",
+          "value": 1800
+        },
+        {
+          "chance": 50,
+          "color": "#1d2a1f",
+          "id": "1790459664619",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "МИНУС 30 МИНУТ СОПЕРНИКУ",
+          "target": "all",
+          "type": "sub_time",
+          "value": 1800
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790459751762",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "РУИНА СОПЕРНИКУ",
+          "target": "all",
+          "type": "ruiner",
+          "value": 1
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790459819368",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "РАЗВОРОТ СОПЕРНИКУ",
+          "target": "all",
+          "type": "reverse_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#4993ab",
+          "id": "1790459837561",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "МИНУС ЧАС",
+          "target": "self",
+          "type": "sub_time",
+          "value": 3600
+        },
+        {
+          "chance": 50,
+          "color": "#6a6725",
+          "id": "1790459903613",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "РУИНА",
+          "target": "self",
+          "type": "ruiner",
+          "value": 1
+        },
+        {
+          "chance": 50,
+          "color": "#000000",
+          "id": "1790461583061",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "2 ПРОКРУТА СОПЕРНИКУ",
+          "target": "opponent",
+          "type": "extra_spin",
+          "value": 2
+        }
+      ],
+      "triggerGifts": [],
+      "triggerType": "like",
+      "worksWhenShielded": true,
+      "spinSound": {
+        "id": "wheel.mp3",
+        "file": "wheel.mp3",
+        "title": "Колесо раскручивается (мягк.)",
+        "soundVolume": 0.9,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "donationAmount": "",
+      "id": "886017b4-1106-4643-b6b6-40d346571b3c",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "name": "РУЛЕТКА СВОБОДЫ (КОСМОНАВТ)",
+      "remoteButtonColor": "#e170c3",
+      "slots": [
+        {
+          "chance": 50,
+          "color": "#ff0000",
+          "id": "1790460172569",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОБНУЛЕНИЕ",
+          "target": "self",
+          "type": "reset_time",
+          "value": 60
+        },
+        {
+          "chance": 50,
+          "color": "#00ff11",
+          "id": "1790460172720",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОСТАЁТСЯ 3 МИНУТЫ",
+          "target": "self",
+          "type": "set_time",
+          "value": 180
+        }
+      ],
+      "triggerGifts": [
+        {
+          "cost": 10000,
+          "gift_id": "6149",
+          "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8520d47b59c202a4534c1560a355ae06~tplv-obj.webp",
+          "ids": [
+            "6149"
+          ],
+          "name": "Interstellar",
+          "updated_at": "2026-08-13T11:04:10.807646+00:00"
+        }
+      ],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "spinSound": {
+        "id": "wheel.mp3",
+        "file": "wheel.mp3",
+        "title": "Колесо раскручивается (мягк.)",
+        "soundVolume": 0.9,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "choiceTimeoutSeconds": 120,
+      "donationAmount": 1000000,
+      "id": "ea5a19eb-4a7e-4d1e-a99b-caf749bbdf76",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "mode": "cards",
+      "name": "ХОД СУДЬБЫ (ЛЕБЕДЬ)",
+      "remoteButtonColor": "#afdee4",
+      "slots": [
+        {
+          "chance": 1,
+          "color": "#c800ff",
+          "id": "7e37caa4-cde7-4e4d-96c9-19b471b77301",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС 25 МИНУТ",
+          "target": "self",
+          "type": "add_time",
+          "value": 1500
+        },
+        {
+          "chance": 1,
+          "color": "#014d00",
+          "id": "1ac5e115-8de0-49ff-a177-0b1881e80315",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "МИНУС 25 МИНУТ ",
+          "target": "self",
+          "type": "sub_time",
+          "value": 1500
+        },
+        {
+          "chance": 1,
+          "color": "#826612",
+          "id": "97fbdf49-c372-487d-bbe5-a3c8d7b7fc2c",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "5 РУИН",
+          "target": "self",
+          "type": "ruiner",
+          "value": 5
+        },
+        {
+          "chance": 1,
+          "color": "#3f38b8",
+          "extraSpinRouletteId": "24ea2e49-a1dd-4fbc-8ec7-f2e736ba87ce",
+          "id": "ef0484fd-6236-49bf-9ca4-277f1f14bf0d",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "УМНОЖИТЬ ИЛИ РАЗДЕЛИТЬ",
+          "target": "self",
+          "type": "extra_spin",
+          "value": 1
+        },
+        {
+          "chance": 1,
+          "color": "#38b88b",
+          "id": "0b1ae0c8-029e-469f-8402-c49783535ec3",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ТАЙМЕР = 1 ЧАС ",
+          "target": "self",
+          "type": "set_time",
+          "value": 3600
+        },
+        {
+          "chance": 1,
+          "color": "#000000",
+          "id": "75f40950-847e-4bcb-972c-dd45250e2ad7",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "НЕ СУДЬБА...",
+          "target": "self",
+          "type": "special",
+          "value": 60
+        }
+      ],
+      "triggerGifts": [
+        {
+          "cost": 699,
+          "gift_id": "5897",
+          "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/97a26919dbf6afe262c97e22a83f4bf1~tplv-obj.webp",
+          "ids": [
+            "5897"
+          ],
+          "name": "Swan",
+          "updated_at": "2026-05-08T11:30:21.067354+00:00"
+        }
+      ],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "cardSound": {
+        "id": "cards_deal.mp3",
+        "file": "cards_deal.mp3",
+        "title": "Раздача карт",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "donationAmount": "",
+      "id": "24ea2e49-a1dd-4fbc-8ec7-f2e736ba87ce",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "name": "РУЛЕТКА УМНОЖЕНИЕ\\ДЕЛЕНИЕ",
+      "showInRemote": false,
+      "slots": [
+        {
+          "chance": 10,
+          "color": "#002aff",
+          "id": "1790463713268",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ДЕЛЕНИЕ НА 2 ",
+          "target": "self",
+          "type": "divide_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#c800ff",
+          "id": "1790463723117",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "УМНОЖЕНИЕ НА 2",
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        }
+      ],
+      "triggerGifts": [],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "spinSound": {
+        "id": "wheel.mp3",
+        "file": "wheel.mp3",
+        "title": "Колесо раскручивается (мягк.)",
+        "soundVolume": 0.9,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "choiceTimeoutSeconds": 120,
+      "donationAmount": "",
+      "id": "e289a556-3896-41ed-8500-42a6fd582a3a",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "mode": "cards",
+      "name": "ХОД СУДЬБЫ (БУДУЩАЯ ВСТРЕЧА)",
+      "remoteButtonColor": "#b8e4ff",
+      "slots": [
+        {
+          "chance": 1,
+          "color": "#ff0000",
+          "id": "c4074db1-ebd3-43e2-a419-ecbcbe959e43",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС ЧАС",
+          "target": "self",
+          "type": "add_time",
+          "value": 3600
+        },
+        {
+          "chance": 1,
+          "color": "#9b86d9",
+          "id": "43f4b64b-0b94-4beb-bb78-0a84fb8d20ee",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ = 45 МИНУТ",
+          "target": "self",
+          "type": "set_time",
+          "value": 2700
+        },
+        {
+          "chance": 1,
+          "color": "#000000",
+          "extraSpinRouletteId": "2857a161-ff9b-4cf8-8901-78d7d32a48b4",
+          "id": "bd88583c-9109-4534-ac84-5adf4af2ab26",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ЖЕСТЬ КАКАЯ-ТО...",
+          "target": "self",
+          "type": "extra_spin",
+          "value": 1
+        },
+        {
+          "chance": 1,
+          "color": "#5d5e0d",
+          "id": "72330b4b-578f-4365-bbc1-71b03bb419fa",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "30 РУИН",
+          "target": "self",
+          "type": "ruiner",
+          "value": 30
+        }
+      ],
+      "triggerGifts": [
+        {
+          "cost": 1500,
+          "gift_id": "10668",
+          "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/af980f4ec9ed73f3229df8dfb583abe6.png~tplv-obj.webp",
+          "ids": [
+            "10668"
+          ],
+          "name": "Future Encounter",
+          "updated_at": "2026-07-27T10:27:23.898644+00:00"
+        }
+      ],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "cardSound": {
+        "id": "cards_deal.mp3",
+        "file": "cards_deal.mp3",
+        "title": "Раздача карт",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "donationAmount": "",
+      "id": "2857a161-ff9b-4cf8-8901-78d7d32a48b4",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "name": "ЖЕСТЬ",
+      "showInRemote": false,
+      "slots": [
+        {
+          "chance": 10,
+          "color": "#b84638",
+          "id": "1790466060802",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X2",
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#b8a738",
+          "id": "1790466061994",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X3",
+          "multiplierValue": 3,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#2ae5c5",
+          "id": "1790466062138",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X4",
+          "multiplierValue": 4,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#5ab838",
+          "id": "1790466062258",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X5",
+          "multiplierValue": 5,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#b83853",
+          "id": "1790466062386",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X6",
+          "multiplierValue": 6,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#3863b8",
+          "id": "1790466062506",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X7",
+          "multiplierValue": 7,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#b86e38",
+          "id": "1790466062786",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X8",
+          "multiplierValue": 8,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#387cb8",
+          "id": "1790466062906",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X9",
+          "multiplierValue": 9,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        },
+        {
+          "chance": 10,
+          "color": "#82b838",
+          "id": "1790466063282",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ВРЕМЯ X10",
+          "multiplierValue": 10,
+          "target": "self",
+          "type": "multiply_time",
+          "value": 60
+        }
+      ],
+      "triggerGifts": [],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "spinSound": {
+        "id": "wheel.mp3",
+        "file": "wheel.mp3",
+        "title": "Колесо раскручивается (мягк.)",
+        "soundVolume": 0.9,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    },
+    {
+      "addsCost": false,
+      "choiceTimeoutSeconds": 120,
+      "donationAmount": "",
+      "id": "84f5ec2e-d784-4914-931e-85ce8dd2e092",
+      "isEnabled": true,
+      "isMain": false,
+      "likesThreshold": 100000,
+      "mode": "cards",
+      "name": "ХОД СУДЬБЫ (МОТОЦИКЛ)",
+      "remoteButtonColor": "#b0f2f1",
+      "slots": [
+        {
+          "chance": 1,
+          "color": "#ff0000",
+          "id": "4ef3ffa9-e749-4297-b943-6379e4089a93",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ОСТАЁТСЯ 7 МИНУТ",
+          "target": "self",
+          "type": "set_time",
+          "value": 420
+        },
+        {
+          "chance": 1,
+          "color": "#9b86d9",
+          "id": "e3c897e6-51cc-4242-9277-65c64793298c",
+          "isEliminable": false,
+          "isEnabled": true,
+          "label": "ПЛЮС 50 ЧАСОВ",
+          "target": "self",
+          "type": "add_time",
+          "value": 180000
+        }
+      ],
+      "triggerGifts": [
+        {
+          "cost": 2988,
+          "gift_id": "5765",
+          "icon": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/motor_icon_green.png~tplv-obj.webp",
+          "ids": [
+            "5765"
+          ],
+          "name": "Motorcycle",
+          "updated_at": "2026-08-13T10:56:53.92251+00:00"
+        }
+      ],
+      "triggerType": "gift",
+      "worksWhenShielded": true,
+      "winSound": {
+        "id": "win_chime.mp3",
+        "file": "win_chime.mp3",
+        "title": "Колокольчик выигрыша",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      },
+      "cardSound": {
+        "id": "cards_deal.mp3",
+        "file": "cards_deal.mp3",
+        "title": "Раздача карт",
+        "soundVolume": 1,
+        "trimStartMs": 0,
+        "trimEndMs": 0,
+        "source": "local"
+      }
+    }
+  ],
+  "styles": {
+    "themeId": "lavender",
+    "roulettePrimary": "#8b5cf6",
+    "rouletteSecondary": "#c4b5fd",
+    "rouletteSurface": "#17112c",
+    "rouletteText": "#f5f3ff",
+    "fontFamily": "\"Montserrat\", sans-serif",
+    "timerColor": "#ddd6fe",
+    "timerGlow": 0.6,
+    "enableStroke": true,
+    "buffColor": "#a78bfa",
+    "debuffColor": "#d946ef",
+    "floatPlusColor": "#c4b5fd",
+    "floatMinusColor": "#f0abfc",
+    "buffCardBg": "#6d28d9",
+    "debuffCardBg": "#a21caf"
+  },
+  "reverseWorksWhenShielded": true,
+  "ruinerWorksWhenShielded": false,
+  "saveWorksWhenShielded": true,
+  "lowTimeSound": {
+    "enabled": true,
+    "sound": {
+      "id": "tick.mp3",
+      "file": "tick.mp3",
+      "title": "Тик",
+      "soundVolume": 1,
+      "trimStartMs": 0,
+      "trimEndMs": 0,
+      "source": "local"
+    }
+  }
+}
