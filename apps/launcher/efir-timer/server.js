@@ -94,7 +94,8 @@ const server = http.createServer(async (req, res) => {
   const key = `${req.method} ${u.pathname}`;
   if (api[key]) {
     const out = await api[key](req);
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*",
+      "x-efir-instance": process.env.EFIR_INSTANCE || "" });
     return res.end(JSON.stringify(out));
   }
   if (u.pathname === "/events") {
@@ -117,6 +118,10 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+server.on("error", (e) => {
+  console.error(`EFIR TIMER: не удалось слушать порт ${PORT}: ${e.code || e.message}`);
+  process.exit(1);
+});
 server.listen(PORT, () => console.log(`EFIR TIMER copy: http://localhost:${PORT}`));
 
 /* ---------- TikTok LIVE ---------- */

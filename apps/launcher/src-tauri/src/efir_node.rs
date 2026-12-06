@@ -32,6 +32,8 @@ pub struct EfirNode {
     /// Сериализует рестарты супервизора.
     spawn_lock: Mutex<()>,
     data_dir: PathBuf,
+    /// Порты, где процесс умирал сразу (занято зомби) — не выбирать снова.
+    bad_ports: std::sync::Mutex<std::collections::HashSet<u16>>,
 }
 
 /// Бандл в ресурсах (`<exe>/resources/efir-timer`) или dev-раскладке
@@ -114,14 +116,25 @@ fn deploy(bundle: &Path, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Первый свободный порт от BASE_PORT вверх (20 попыток).
-fn free_port() -> Option<u16> {
-    for p in BASE_PORT..BASE_PORT + 20 {
-        if std::net::TcpListener::bind(("127.0.0.1", p)).is_ok() {
-            return Some(p);
-        }
+/// Выбор порта: сначала сохранённый в `<data>/efir-timer/port` (стабильные
+/// ссылки в OBS между перезапусками), затем скан вверх от BASE_PORT.
+/// `bad` — порты, на которых процесс уже умирал этой сессией (зомби-метки).
+fn pick_port(data_dir: &Path, bad: &std::collections::HashSet<u16>) -> Option<u16> {
+    let saved: Option<u16> = std::fs::read_to_string(data_dir.join("efir-timer").join("port"))
+        .ok()
+        .and_then(|t| t.trim().parse().ok());
+    let mut candidates: Vec<u16> = (BASE_PORT..BASE_PORT + 40).collect();
+    if let Some(sv) = saved {
+        candidates.retain(|p| *p != sv);
+        candidates.insert(0, sv);
     }
-    None
+    candidates
+        .into_iter()
+        .find(|p| !bad.contains(p) && std::net::TcpListener::bind(("127.0.0.1", *p)).is_ok())
+}
+
+fn save_port(data_dir: &Path, port: u16) {
+    let _ = std::fs::write(data_dir.join("efir-timer").join("port"), port.to_string());
 }
 
 impl EfirNode {
@@ -130,6 +143,7 @@ impl EfirNode {
             port: AtomicU16::new(0),
             spawn_lock: Mutex::new(()),
             data_dir,
+            bad_ports: std::sync::Mutex::new(std::collections::HashSet::new()),
         })
     }
 
@@ -163,6 +177,15 @@ impl EfirNode {
         }
     }
 
+    /// Порты, на которых движок умирал в первые секунды (заняты зомби) —
+    /// не выбирать повторно в этой сессии.
+    fn bad_ports(&self) -> std::collections::HashSet<u16> {
+        self.bad_ports
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
+    }
+
     async fn spawn_once(self: Arc<Self>) -> Result<Option<i32>, String> {
         let _guard = self.spawn_lock.lock().await;
         let bundle = bundle_dir().ok_or("бандл efir-timer не найден в ресурсах")?;
@@ -170,14 +193,27 @@ impl EfirNode {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         deploy(&bundle, &dir)?;
         let node = node_bin().ok_or("node.exe не найден")?;
-        let port = free_port().ok_or("нет свободного порта 8741+")?;
+        let port =
+            pick_port(&self.data_dir, &self.bad_ports()).ok_or("нет свободного порта 8741+")?;
 
+        // stdout/stderr — в лог-файл рядом с развёрнутой копией: без него
+        // падения node невидимы (уже ловили молчаливый exit 1).
+        let logf = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("node.log"))
+            .map_err(|e| format!("node.log: {e}"))?;
+        let logf2 = logf.try_clone().map_err(|e| e.to_string())?;
+        // Метка инстанса: порт может занять чужой/зависший node (уже ловили
+        // зомби смоук-теста) — проба сверяет заголовок, иначе рестарт.
+        let instance = format!("{}-{}", std::process::id(), port);
         let mut cmd = tokio::process::Command::new(node);
         cmd.arg("server.js")
             .current_dir(&dir)
             .env("EFIR_PORT", port.to_string())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
+            .env("EFIR_INSTANCE", &instance)
+            .stdout(std::process::Stdio::from(logf))
+            .stderr(std::process::Stdio::from(logf2))
             .stdin(std::process::Stdio::null())
             .kill_on_drop(true);
         #[cfg(windows)]
@@ -190,25 +226,35 @@ impl EfirNode {
         let mut up = false;
         for _ in 0..25 {
             tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-            if client
+            let ours = client
                 .get(format!("http://127.0.0.1:{port}/api/state"))
                 .timeout(std::time::Duration::from_millis(500))
                 .send()
                 .await
-                .map(|r| r.status().is_success())
-                .unwrap_or(false)
-            {
+                .map(|r| {
+                    r.headers()
+                        .get("x-efir-instance")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("")
+                        == instance
+                })
+                .unwrap_or(false);
+            if ours {
                 up = true;
                 break;
             }
             if let Ok(Some(_)) = child.try_wait() {
-                return Err("node завершился сразу после старта".into());
+                if let Ok(mut g) = self.bad_ports.lock() {
+                    g.insert(port);
+                }
+                return Err(format!("node завершился сразу после старта на :{port}"));
             }
         }
         if !up {
             let _ = child.kill().await;
             return Err("efir-timer не ответил на /api/state за 5с".into());
         }
+        save_port(&self.data_dir, port);
         self.port.store(port, Ordering::Relaxed);
         tracing::info!(port, "efir-timer запущен");
         // Ждём завершения процесса — supervise перезапустит с backoff.
