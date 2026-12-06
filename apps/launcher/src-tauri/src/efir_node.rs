@@ -128,7 +128,13 @@ fn reap_zombies(data_dir: &Path) {
     let Ok(pid_s) = std::fs::read_to_string(data_dir.join("efir-timer").join("node.pid")) else {
         return;
     };
-    let Ok(pid) = pid_s.trim().parse::<u32>() else { return };
+    let pids: Vec<u32> = pid_s
+        .lines()
+        .filter_map(|l| l.trim().parse::<u32>().ok())
+        .collect();
+    if pids.is_empty() {
+        return;
+    }
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
         TH32CS_SNAPPROCESS,
@@ -141,15 +147,16 @@ fn reap_zombies(data_dir: &Path) {
         }
         let mut pe: PROCESSENTRY32W = std::mem::zeroed();
         pe.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-        let mut is_node = false;
+        let mut victims: Vec<u32> = Vec::new();
         if Process32FirstW(snap, &mut pe) != 0 {
             loop {
-                if pe.th32ProcessID == pid {
+                if pids.contains(&pe.th32ProcessID) {
                     // szExeFile — UTF-16 без гарантии нуль-терминации на полной длине.
                     let end = pe.szExeFile.iter().position(|c| *c == 0).unwrap_or(260);
                     let name = String::from_utf16_lossy(&pe.szExeFile[..end]).to_lowercase();
-                    is_node = name.contains("node");
-                    break;
+                    if name.contains("node") {
+                        victims.push(pe.th32ProcessID);
+                    }
                 }
                 if Process32NextW(snap, &mut pe) == 0 {
                     break;
@@ -157,7 +164,7 @@ fn reap_zombies(data_dir: &Path) {
             }
         }
         windows_sys::Win32::Foundation::CloseHandle(snap);
-        if is_node {
+        for pid in victims {
             let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
             if !h.is_null() {
                 TerminateProcess(h, 1);
@@ -324,7 +331,13 @@ impl EfirNode {
         }
         save_port(&self.data_dir, port);
         if let Some(id) = child.id() {
-            let _ = std::fs::write(self.data_dir.join("efir-timer").join("node.pid"), id.to_string());
+            // Append, не overwrite: при серии force-kill зомби копятся,
+            // реапер должен знать их всех, иначе старшие держат порты вечно.
+            let pf = self.data_dir.join("efir-timer").join("node.pid");
+            let mut hist = std::fs::read_to_string(&pf).unwrap_or_default();
+            hist.push_str(&format!("{id}
+"));
+            let _ = std::fs::write(&pf, hist);
         }
         self.fail_streak.store(0, Ordering::Relaxed);
         if let Ok(mut g) = self.last_error.lock() {
