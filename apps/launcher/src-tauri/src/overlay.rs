@@ -529,6 +529,7 @@ pub async fn start_overlay_server(
         .route("/hype.json", get(serve_hype))
         .route("/gifts/{file}", get(serve_gift))
         .route("/avatar", get(serve_avatar))
+        .route("/efir-port", get(efir_port))
         .route("/widgets/{*path}", get(serve_widget))
         .route("/media/{id}", get(serve_media))
         .route("/tts/{file}", get(serve_tts))
@@ -677,6 +678,22 @@ async fn page(q: Token, st: OverlayState, html: &'static str) -> Response {
 /// `/gifts/<file>` — bundled webp icons. Only files matching the catalog
 /// naming scheme are served (no path traversal — the name itself is the
 /// whitelist).
+/// `/efir-port` — порт node-движка таймера эфира для редирект-стабов
+/// старых виджетов (см. widgets/efirtimer.html). Прямой редирект на
+/// порт движка (а не прокси) — страницы движка используют root-absolute
+/// пути (/events, /api/...), которые через прокси резолвились бы не туда.
+async fn efir_port(State(st): State<OverlayState>) -> Response {
+    let port = std::fs::read_to_string(
+        st.data_dir.join("efir-timer").join("port"),
+    )
+    .ok()
+    .and_then(|s| s.trim().parse::<u16>().ok());
+    match port {
+        Some(p) => axum::Json(serde_json::json!({ "port": p })).into_response(),
+        None => (StatusCode::SERVICE_UNAVAILABLE, "efir engine not running").into_response(),
+    }
+}
+
 /// Локальный генератор аватаров-заглушек (`/avatar?seed=<nick>`) —
 /// замена внешнего api.dicebear.com, который у части СНГ-провайдеров
 /// недоступен. Детерминированный SVG: круг с hue из хэша ника + инициал.
