@@ -9,6 +9,14 @@ const ROOT = __dirname;
 const PUB = path.join(ROOT, "public");
 const CFG_PATH = path.join(ROOT, "config.json");
 const PORT = process.env.EFIR_PORT ? +process.env.EFIR_PORT : 8741;
+// Ключ мутирующих эндпоинтов: без него любой в LAN (или вредоносная
+// страница в браузере стримера через CSRF) мог бы управлять таймером.
+// В standalone-режиме без ключа — обратная совместимость, проверка off.
+const KEY = process.env.EFIR_TOKEN || "";
+function keyOk(req, u) {
+  if (!KEY) return true;
+  return u.searchParams.get("key") === KEY || req.headers["x-efir-key"] === KEY;
+}
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
@@ -137,6 +145,10 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   const key = `${req.method} ${u.pathname}`;
   if (api[key]) {
+    if (req.method === "POST" && !keyOk(req, u)) {
+      res.writeHead(403, { "content-type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ ok: false, err: "key required" }));
+    }
     const out = await api[key](req);
     res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*",
       "x-efir-instance": process.env.EFIR_INSTANCE || "" });

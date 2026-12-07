@@ -66,6 +66,21 @@
 <div id="snd">звук: —</div>
 <div id="log"></div>
 <script>
+// Авторизация мутаций: ключ из URL страницы (?key=) подставляется во все
+// /api/-запросы. Без ключа сервер отвергает POST (защита от LAN/CSRF).
+(function(){
+  const key = new URLSearchParams(location.search).get("key") || "";
+  if (!key) return;
+  const orig = window.fetch.bind(window);
+  window.fetch = (url, opt) => {
+    if (typeof url === "string" && url.startsWith("/api/")) {
+      url += (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key);
+    }
+    return orig(url, opt);
+  };
+})();
+</script>
+<script>
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));const p=n=>String(n).padStart(2,"0");
   const h=Math.floor(s/3600);return h>0?`${p(h)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`:`${p(Math.floor(s/60))}:${p(s%60)}`};

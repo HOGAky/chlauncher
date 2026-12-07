@@ -2497,8 +2497,17 @@ pub async fn efir_node_state(state: State<'_, AppState>) -> Result<Value, String
     } else {
         None
     };
+    let key = state.efir_node.token();
+    // panel/remote мутируют движок — им нужен ?key= в URL (fetch-обёртка
+    // страницы подставит его во все /api/-запросы). Виджеты read-only.
     let page = |name: &str| {
-        (port != 0).then(|| format!("http://127.0.0.1:{port}/{name}"))
+        (port != 0).then(|| {
+            if name.starts_with("panel") || name.starts_with("remote") {
+                format!("http://127.0.0.1:{port}/{name}?key={key}")
+            } else {
+                format!("http://127.0.0.1:{port}/{name}")
+            }
+        })
     };
     let fail_streak = state
         .efir_node
@@ -2554,7 +2563,7 @@ pub async fn efir_node_set_config(
         return Err("efir-timer не запущен".into());
     };
     let res = reqwest::Client::new()
-        .post(format!("{base}/api/config"))
+        .post(format!("{base}/api/config?key={}", state.efir_node.token()))
         .json(&json!({ "cfg": cfg }))
         .timeout(std::time::Duration::from_secs(5))
         .send()

@@ -200,6 +200,23 @@ fn save_port(data_dir: &Path, port: u16) {
     let _ = std::fs::write(data_dir.join("efir-timer").join("port"), port.to_string());
 }
 
+/// Ключ мутирующих эндпоинтов движка (POST /api/action, /api/config).
+/// Движок слушает все интерфейсы ради телефонного пульта по LAN — без
+/// ключа любой в сети (или CSRF с вредоносной страницы) управлял бы
+/// таймером. Генерируется один раз и персистится рядом с портом.
+pub fn token(data_dir: &Path) -> String {
+    let f = data_dir.join("efir-timer").join("token");
+    if let Ok(t) = std::fs::read_to_string(&f) {
+        let t = t.trim().to_string();
+        if t.len() >= 16 {
+            return t;
+        }
+    }
+    let t = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
+    let _ = std::fs::write(&f, &t);
+    t
+}
+
 impl EfirNode {
     pub fn new(data_dir: PathBuf) -> Arc<Self> {
         Arc::new(Self {
@@ -210,6 +227,11 @@ impl EfirNode {
             fail_streak: std::sync::atomic::AtomicU32::new(0),
             last_error: std::sync::Mutex::new(String::new()),
         })
+    }
+
+    /// Ключ мутирующих эндпоинтов этого инстанса (persisted рядом с портом).
+    pub fn token(&self) -> String {
+        token(&self.data_dir)
     }
 
     pub fn port(&self) -> u16 {
@@ -287,6 +309,7 @@ impl EfirNode {
             .current_dir(&dir)
             .env("EFIR_PORT", port.to_string())
             .env("EFIR_INSTANCE", &instance)
+            .env("EFIR_TOKEN", token(&self.data_dir))
             .envs(crate::overlay::gifts_dir().map(|d| ("EFIR_GIFTS_DIR", d)))
             .envs(crate::overlay::gifts_catalog_path().map(|p| ("EFIR_GIFTS_JSON", p)))
             .stdout(std::process::Stdio::from(logf))
@@ -357,8 +380,9 @@ impl EfirNode {
         let Some(base) = self.base_url() else {
             return Err("efir-timer не запущен".into());
         };
+        let key = token(&self.data_dir);
         reqwest::Client::new()
-            .post(format!("{base}/api/action"))
+            .post(format!("{base}/api/action?key={key}"))
             .json(&body)
             .timeout(std::time::Duration::from_secs(3))
             .send()

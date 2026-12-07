@@ -77,6 +77,21 @@
 </div>
 
 <script>
+// Авторизация мутаций: ключ из URL страницы (?key=) подставляется во все
+// /api/-запросы. Без ключа сервер отвергает POST (защита от LAN/CSRF).
+(function(){
+  const key = new URLSearchParams(location.search).get("key") || "";
+  if (!key) return;
+  const orig = window.fetch.bind(window);
+  window.fetch = (url, opt) => {
+    if (typeof url === "string" && url.startsWith("/api/")) {
+      url += (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key);
+    }
+    return orig(url, opt);
+  };
+})();
+</script>
+<script>
 let cfg=null, sounds=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/"/g,"&quot;");
