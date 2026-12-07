@@ -918,6 +918,8 @@ pub fn run() {
             commands::soundboard_play,
             commands::get_shop_items,
             commands::save_shop_items,
+            commands::get_anim_rules,
+            commands::save_anim_rules,
         ])
         .build(tauri::generate_context!());
     let app = match app {
