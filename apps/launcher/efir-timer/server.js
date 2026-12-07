@@ -55,7 +55,30 @@ function localizeDeep(v) {
   for (const k of Object.keys(v)) localizeDeep(v[k]);
 }
 
+/* ---------- наследование конфига ----------
+ * config.default.json — заводские дефолты из бандла (обновляются с приложением),
+ * config.json — конфиг пользователя (тюнинг стримера не трогаем никогда).
+ * Deep-fill: ключи, которых нет у пользователя, наследуются из дефолтов
+ * рекурсивно — новые фичи/поля доезжают до всех с обновлениями, а
+ * существующие значения пользователя неизменны. Массивы не мерджатся —
+ * они целиком пользовательские. */
+function deepFill(user, defs) {
+  if (!user || typeof user !== "object" || Array.isArray(user)) return user;
+  if (!defs || typeof defs !== "object" || Array.isArray(defs)) return user;
+  for (const k of Object.keys(defs)) {
+    if (!(k in user)) {
+      try { user[k] = JSON.parse(JSON.stringify(defs[k])); } catch { user[k] = defs[k]; }
+    } else {
+      deepFill(user[k], defs[k]);
+    }
+  }
+  return user;
+}
 let cfg = JSON.parse(fs.readFileSync(CFG_PATH, "utf8"));
+try {
+  const defs = JSON.parse(fs.readFileSync(path.join(ROOT, "config.default.json"), "utf8"));
+  deepFill(cfg, defs);
+} catch {}
 localizeDeep(cfg);
 
 /* ---------- SSE ---------- */

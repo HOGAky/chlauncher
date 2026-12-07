@@ -113,7 +113,14 @@ fn deploy(bundle: &Path, dest: &Path) -> Result<(), String> {
                 .map_err(|er| er.to_string())?;
         }
     }
-    // Конфиг — только первый раз.
+    // Слоистое наследование конфига: `config.default.json` — заводские
+    // дефолты из бандла — перезаписываем КАЖДЫЙ деплой (с обновлением
+    // приложения приезжают новые фичи/исправления дефолтов), а
+    // `config.json` — конфиг пользователя, только первый раз. server.js
+    // при загрузке deep-fill'ит недостающие ключи из дефолтов: тюнинг
+    // стримера священен, но новые поля доезжают до всех пользователей.
+    std::fs::copy(bundle.join("config.json"), dest.join("config.default.json"))
+        .map_err(|e| format!("config.default.json: {e}"))?;
     if !dest.join("config.json").exists() {
         std::fs::copy(bundle.join("config.json"), dest.join("config.json"))
             .map_err(|e| format!("config.json: {e}"))?;
