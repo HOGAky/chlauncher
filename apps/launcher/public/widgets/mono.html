@@ -143,7 +143,7 @@
       <div class="king-ava-wrap">
         <div class="pulse-ring"></div>
         <div class="crown-mini">&#128081;</div>
-        <img class="king-ava" id="kingAva" src="" onerror="this.src='https://api.dicebear.com/9.x/thumbs/png?seed=king'">
+        <img class="king-ava" id="kingAva" src="" onerror="this.src='/avatar?seed=king'">
       </div>
       <div class="king-nick fx-text" id="kingNick"></div>
       <div class="king-none" id="kingNone">Кто станет первым королём?</div>
@@ -186,7 +186,7 @@
     else { $('giftImg').style.display='none'; $('giftPh').style.display='flex'; $('giftPh').innerHTML = 'ждём<br>'+esc(m.gift)+'…'; }
 
     if (m.king) {
-      $('kingAva').src = m.king.avatar || 'https://api.dicebear.com/9.x/thumbs/png?seed='+encodeURIComponent(m.king.nickname);
+      $('kingAva').src = m.king.avatar || '/avatar?seed='+encodeURIComponent(m.king.nickname);
       $('kingNick').textContent = m.king.nickname;
       $('kingNone').style.display = 'none';
     } else {

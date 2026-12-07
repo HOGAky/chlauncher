@@ -84,7 +84,7 @@
   io().on('alert', d => {
     const fn = ACTIONS[d.type]; if (!fn) return;
     const ava = $('ava');
-    ava.src = d.avatar || 'https://api.dicebear.com/9.x/thumbs/png?seed=' + encodeURIComponent(d.nickname);
+    ava.src = d.avatar || '/avatar?seed=' + encodeURIComponent(d.nickname);
     ava.style.display = 'block';
     $('nick').textContent = d.nickname;
     $('act').innerHTML =

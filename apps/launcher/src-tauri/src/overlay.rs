@@ -528,6 +528,7 @@ pub async fn start_overlay_server(
         .route("/queue.json", get(serve_queue))
         .route("/hype.json", get(serve_hype))
         .route("/gifts/{file}", get(serve_gift))
+        .route("/avatar", get(serve_avatar))
         .route("/widgets/{*path}", get(serve_widget))
         .route("/media/{id}", get(serve_media))
         .route("/tts/{file}", get(serve_tts))
@@ -676,6 +677,35 @@ async fn page(q: Token, st: OverlayState, html: &'static str) -> Response {
 /// `/gifts/<file>` — bundled webp icons. Only files matching the catalog
 /// naming scheme are served (no path traversal — the name itself is the
 /// whitelist).
+/// Локальный генератор аватаров-заглушек (`/avatar?seed=<nick>`) —
+/// замена внешнего api.dicebear.com, который у части СНГ-провайдеров
+/// недоступен. Детерминированный SVG: круг с hue из хэша ника + инициал.
+async fn serve_avatar(Query(q): Query<HashMap<String, String>>) -> Response {
+    let seed = q.get("seed").cloned().unwrap_or_else(|| "x".into());
+    let mut h: u32 = 0;
+    for c in seed.chars() {
+        h = (h.wrapping_mul(31).wrapping_add(c as u32)) % 360;
+    }
+    let initial = seed.trim().chars().next().unwrap_or('?').to_uppercase().next().unwrap_or('?');
+    let initial = match initial {
+        '&' => "&amp;".to_string(),
+        '<' => "&lt;".to_string(),
+        '>' => "&gt;".to_string(),
+        c => c.to_string(),
+    };
+    let svg = format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>         <circle cx='32' cy='32' r='32' fill='hsl({h},55%,42%)'/>         <text x='32' y='43' font-size='32' text-anchor='middle' fill='#fff'          font-family='sans-serif'>{initial}</text></svg>"
+    );
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        svg,
+    )
+        .into_response()
+}
+
 async fn serve_gift(
     Path(file): Path<String>,
     Query(q): Query<HashMap<String, String>>,

@@ -162,7 +162,7 @@
     document.getElementById('rows').innerHTML = s.likes.top.map((u,i)=>`
       <div class="lb-row ${medals[i]}">
         <div class="rank">0${i+1}</div>
-        <img class="ava" src="${esc(u.avatar||'')}" onerror="this.src='https://api.dicebear.com/9.x/thumbs/png?seed=x'">
+        <img class="ava" src="${esc(u.avatar||'')}" onerror="this.src='/avatar?seed=x'">
         <div class="nick">${esc(u.nickname)}</div>
         <div class="cnt">${fmt(u.count)} <small>LIKES</small></div>
       </div>`).join('');

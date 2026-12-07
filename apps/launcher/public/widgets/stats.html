@@ -98,7 +98,7 @@
     $('gifts').textContent = fmt(s.room ? s.room.giftsCount : 0);
     const k = s.gifts.top[0];
     if (k) {
-      $('kava').src = k.avatar || 'https://api.dicebear.com/9.x/thumbs/png?seed='+encodeURIComponent(k.nickname);
+      $('kava').src = k.avatar || '/avatar?seed='+encodeURIComponent(k.nickname);
       $('knick').textContent = k.nickname;
       $('kcoins').innerHTML = fmt(k.coins) + ' &#128142; за эфир';
     }
