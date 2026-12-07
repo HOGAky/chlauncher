@@ -194,7 +194,7 @@ pub fn overlay_page(port: u16, token: &str, path: &str) -> String {
 /// Locates the bundled gift-icon directory (`public/gifts`). Order:
 /// env override → `resources/gifts` beside the exe (bundled builds) →
 /// the dev path `<manifest>/../public/gifts`.
-fn gifts_dir() -> Option<PathBuf> {
+pub(crate) fn gifts_dir() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("CHLAUNCHER_GIFTS_DIR") {
         let p = PathBuf::from(p);
         if p.is_dir() {
@@ -220,7 +220,7 @@ fn gifts_dir() -> Option<PathBuf> {
 /// `public/gifts.json` (vite `/gifts.json`, bundled `resources/gifts.json`).
 /// Legacy installs (≤1.0.2) carried a copy inside the icons dir, so the
 /// lookup order is: inside `gifts/` (legacy) → beside it (canonical).
-fn gifts_catalog_path() -> Option<PathBuf> {
+pub(crate) fn gifts_catalog_path() -> Option<PathBuf> {
     let dir = gifts_dir()?;
     let legacy = dir.join("gifts.json");
     if legacy.is_file() {

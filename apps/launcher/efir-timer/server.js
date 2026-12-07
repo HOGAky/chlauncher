@@ -14,9 +14,41 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg",
   ".png": "image/png", ".jpg": "image/jpeg", ".webm": "video/webm", ".gif": "image/gif",
-  ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+  ".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+
+/* ---------- локализация иконок подарков ----------
+ * tiktokcdn.com/flaticon недоступны у части СНГ-пользователей — внешние
+ * URL иконок в конфиге/каталоге заменяем на локальные webp из каталога
+ * лаунчера (EFIR_GIFTS_JSON/EFIR_GIFTS_DIR выставляет efir_node.rs).
+ * Матчинг по имени подарка (регистронезависимо). */
+const GIFTS_DIR = process.env.EFIR_GIFTS_DIR || "";
+const giftIconByName = new Map();
+try {
+  const cat = JSON.parse(fs.readFileSync(process.env.EFIR_GIFTS_JSON || "", "utf8"));
+  for (const g of cat) {
+    if (g && g.name && g.image) {
+      giftIconByName.set(String(g.name).trim().toLowerCase(), "/gifticons/" + path.basename(g.image));
+    }
+  }
+  if (giftIconByName.size) console.log(`Иконки подарков: локальный каталог (${giftIconByName.size} шт.)`);
+} catch {}
+function localIcon(name) { return giftIconByName.get(String(name || "").trim().toLowerCase()) || ""; }
+function localizeIcon(obj) {
+  if (!obj || typeof obj !== "object") return;
+  if (typeof obj.icon === "string" && /^https?:\/\//.test(obj.icon)) {
+    const loc = localIcon(obj.name);
+    if (loc) obj.icon = loc;
+  }
+}
+function localizeDeep(v) {
+  if (!v || typeof v !== "object") return;
+  if (Array.isArray(v)) { v.forEach(localizeDeep); return; }
+  localizeIcon(v);
+  for (const k of Object.keys(v)) localizeDeep(v[k]);
+}
 
 let cfg = JSON.parse(fs.readFileSync(CFG_PATH, "utf8"));
+localizeDeep(cfg);
 
 /* ---------- SSE ---------- */
 const clients = new Set();
@@ -36,6 +68,7 @@ function readBody(req) {
 // каталог подарков: статика + всё, что придёт из TikTok-комнаты
 let giftCatalog = [];
 try { giftCatalog = require(path.join(PUB, "gifts.js")).GIFTS || []; } catch {}
+giftCatalog.forEach(localizeIcon);
 
 const api = {
   "GET /api/state": () => ({ ok: true, state: engine.snapshot(), cfg }),
@@ -61,6 +94,7 @@ const api = {
     const body = await readBody(req);
     if (!body.cfg) return { ok: false, err: "no cfg" };
     cfg = body.cfg;
+    localizeDeep(cfg);
     fs.writeFileSync(CFG_PATH, JSON.stringify(cfg, null, 2));
     engine.setConfig(cfg);
     emit("config", {});
@@ -77,7 +111,17 @@ const api = {
       case "command": engine.handleCommand(nick, b.cmd || "", !!b.force); break;
       case "spin": engine.spinRoulette(b.id, nick); break;
       case "card": engine.chooseCard(b.nick, +b.num); break;
-      case "gift": engine.handleGift(b.gift); break;
+      case "gift": {
+        // иконка из локального каталога, если событие пришло без неё или с внешним URL
+        if (b.gift && typeof b.gift === "object") {
+          const g = b.gift;
+          if (!g.icon || /^https?:\/\//.test(g.icon)) {
+            const loc = localIcon(g.name) || localIcon((giftCatalog.find((x) => String(x.id) === String(g.gift_id)) || {}).name);
+            if (loc) g.icon = loc;
+          }
+        }
+        engine.handleGift(b.gift); break;
+      }
       case "like": engine.handleLikes(+b.count || 1); break;
       case "sub": engine.handleSub(b.nick || "тест"); break;
       case "effect": engine._effect(b.name, +b.dur || 60, { value: +b.value || 2 }); break;
@@ -107,12 +151,36 @@ const server = http.createServer(async (req, res) => {
     req.on("close", () => clients.delete(res));
     return;
   }
+  // локальные иконки подарков из каталога лаунчера
+  if (u.pathname.startsWith("/gifticons/")) {
+    if (!GIFTS_DIR) { res.writeHead(404); return res.end("404"); }
+    const file = path.join(GIFTS_DIR, path.normalize(u.pathname.slice(11)).replace(/^([/\\])+/, ""));
+    if (!file.startsWith(GIFTS_DIR)) { res.writeHead(403); return res.end(); }
+    fs.readFile(file, (e, d) => {
+      if (e) { res.writeHead(404); return res.end("404"); }
+      res.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream",
+        "cache-control": "public, max-age=86400" });
+      res.end(d);
+    });
+    return;
+  }
   // статика
   let p = u.pathname === "/" ? "/panel.html" : u.pathname;
   const file = path.join(PUB, path.normalize(p).replace(/^([/\\])+/, ""));
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (e, d) => {
     if (e) { res.writeHead(404); return res.end("404"); }
+    // gifts.js отдаём с переписанными на локальные иконками URL (в файле — CDN tiktok)
+    if (giftIconByName.size && path.basename(file) === "gifts.js") {
+      const txt = d.toString("utf8").split("\n").map((line) => {
+        const m = line.match(/name:"([^"]+)"/);
+        if (!m || !/icon:"https?:\/\//.test(line)) return line;
+        const loc = localIcon(m[1]);
+        return loc ? line.replace(/icon:"https?:\/\/[^"]*"/, `icon:"${loc}"`) : line;
+      }).join("\n");
+      res.writeHead(200, { "content-type": MIME[".js"] });
+      return res.end(txt);
+    }
     res.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream" });
     res.end(d);
   });

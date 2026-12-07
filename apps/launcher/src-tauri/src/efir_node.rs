@@ -287,6 +287,8 @@ impl EfirNode {
             .current_dir(&dir)
             .env("EFIR_PORT", port.to_string())
             .env("EFIR_INSTANCE", &instance)
+            .envs(crate::overlay::gifts_dir().map(|d| ("EFIR_GIFTS_DIR", d)))
+            .envs(crate::overlay::gifts_catalog_path().map(|p| ("EFIR_GIFTS_JSON", p)))
             .stdout(std::process::Stdio::from(logf))
             .stderr(std::process::Stdio::from(logf2))
             .stdin(std::process::Stdio::null())

@@ -346,7 +346,7 @@ const unfz=$("unfz"), unfIcon=$("unfIcon"), unfX=$("unfX"),
       ccBar=$("ccBar"), ccBarFill=$("ccBarFill");
 function loadCfg(){fetch("/api/config").then(r=>r.json()).then(j=>{
   const c=j.cfg;cfgG=c;
-  ruinAva.src=(c.giftRuiner&&c.giftRuiner.icon)||"https://cdn-icons-png.flaticon.com/512/3277/3277450.png";
+  ruinAva.src=(c.giftRuiner&&c.giftRuiner.icon)||"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2230%22 fill=%22%23b3261e%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2234%22 text-anchor=%22middle%22 fill=%22white%22%3E!%3C/text%3E%3C/svg%3E";
   saveIcon.src=(c.giftSave&&c.giftSave.icon)||"";
   if(!saveIcon.src)ruinSave.querySelector(".row").style.display="none";
   unfIcon.src=(c.giftUnfreeze&&c.giftUnfreeze.icon)||"";
