@@ -154,8 +154,11 @@ const server = http.createServer(async (req, res) => {
   // локальные иконки подарков из каталога лаунчера
   if (u.pathname.startsWith("/gifticons/")) {
     if (!GIFTS_DIR) { res.writeHead(404); return res.end("404"); }
-    const file = path.join(GIFTS_DIR, path.normalize(u.pathname.slice(11)).replace(/^([/\\])+/, ""));
-    if (!file.startsWith(GIFTS_DIR)) { res.writeHead(403); return res.end(); }
+    const dir = path.resolve(GIFTS_DIR);
+    let rel = u.pathname.slice(11);
+    try { rel = decodeURIComponent(rel); } catch {}
+    const file = path.resolve(dir, rel.replace(/^([/\\])+/, ""));
+    if (file !== dir && !file.startsWith(dir + path.sep)) { res.writeHead(403); return res.end(); }
     fs.readFile(file, (e, d) => {
       if (e) { res.writeHead(404); return res.end("404"); }
       res.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream",
