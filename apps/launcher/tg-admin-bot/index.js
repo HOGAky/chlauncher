@@ -17,6 +17,8 @@
  *                         with exit code + stdout/stderr tail
  *   /check                — health check: API readiness, memory, disk,
  *                         load, bind-bot process — warns land in the log
+ *   /devin <task>         — start a Devin session; its replies are
+ *                         forwarded here (/dv <text> answers, /devinstop)
  *   /whoami               — your Telegram user id
  *
  * Env: TG_ADMIN_BOT_TOKEN, TG_BIND_SECRET (shared with the server),
@@ -24,7 +26,9 @@
  *      ADMIN_CMD_CWD (default: repo root), ADMIN_CMD_TIMEOUT_MS
  *      (default 60000, /cmd -t overrides per call, cap 600000),
  *      CHECK_INTERVAL_MIN (periodic silent /check — alerts the chat
- *      only when a probe starts/stops failing; 0 = off, default 15).
+ *      only when a probe starts/stops failing; 0 = off, default 15),
+ *      DEVIN_API_KEY + DEVIN_ORG_ID (optional — enable /devin),
+ *      DEVIN_REPOS, DEVIN_MAX_ACU, DEVIN_POLL_SEC.
  */
 
 import { exec, execSync } from 'node:child_process';
@@ -185,6 +189,8 @@ const HELP =
   '/cmd [-t сек] &lt;команда&gt; — выполнить shell-команду на хосте\n' +
   '    <i>вывод: exit-код + хвост stdout/stderr; ' +
   'длинное — через -t или nohup … &amp;</i>\n' +
+  '/devin &lt;задача&gt; — поставить задачу Devin (ответы придут сюда)\n' +
+  '/dv &lt;текст&gt; — ответить текущей сессии Devin · /devinstop — остановить\n' +
   '/whoami — мой Telegram ID';
 
 // ---------------------------------------------------------------- commands
@@ -659,6 +665,198 @@ function healthText(results) {
   return `<b>Чек здоровья</b>\n\n${lines.join('\n')}\n\nИтог: ${verdict}`;
 }
 
+// ---------------------------------------------------------------- devin
+
+// Devin API (https://docs.devin.ai/api-reference): /devin starts an AI
+// agent session in the org; its replies are polled and forwarded here.
+// One "current" session at a time, persisted so a restart resumes it.
+const DEVIN_API = (process.env.DEVIN_API_URL || 'https://api.devin.ai').replace(/\/+$/, '');
+const DEVIN_KEY = process.env.DEVIN_API_KEY || '';
+const DEVIN_ORG = process.env.DEVIN_ORG_ID || '';
+const DEVIN_MAX_ACU = Number(process.env.DEVIN_MAX_ACU) || 0;
+const DEVIN_REPOS = (process.env.DEVIN_REPOS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const DEVIN_POLL_MS = Math.max(5, Number(process.env.DEVIN_POLL_SEC) || 15) * 1000;
+const DEVIN_STATE_FILE = path.join(BOT_DIR, '.devin-session');
+const DEVIN_STOPPED = new Set(['exit', 'error', 'suspended']);
+const DEVIN_CHUNK = 3500;
+
+/** Current session: { id, url, seen } — seen = Devin messages already forwarded. */
+let devin = (() => {
+  try {
+    const s = JSON.parse(fs.readFileSync(DEVIN_STATE_FILE, 'utf8'));
+    return s && typeof s.id === 'string' ? s : null;
+  } catch {
+    return null;
+  }
+})();
+const saveDevin = () => {
+  try {
+    if (devin) fs.writeFileSync(DEVIN_STATE_FILE, JSON.stringify(devin));
+    else fs.rmSync(DEVIN_STATE_FILE, { force: true });
+  } catch { /* read-only dir */ }
+};
+
+async function devinCall(method, p, body) {
+  const res = await fetch(`${DEVIN_API}/v3/organizations/${encodeURIComponent(DEVIN_ORG)}${p}`, {
+    method,
+    headers: { authorization: `Bearer ${DEVIN_KEY}`, 'content-type': 'application/json' },
+    body: body == null ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const why = typeof data.detail === 'string' ? data.detail : data.title || res.statusText;
+    throw new Error(`Devin API ${res.status}: ${why}`);
+  }
+  return data;
+}
+
+/** All Devin-authored messages of a session, chronological. */
+async function devinMessages(id) {
+  const out = [];
+  let after = null;
+  for (let i = 0; i < 50; i += 1) {
+    const q = new URLSearchParams({ first: '100' });
+    if (after) q.set('after', after);
+    const page = await devinCall('GET', `/sessions/${encodeURIComponent(id)}/messages?${q}`);
+    for (const m of page.items || []) if (m.source === 'devin') out.push(m);
+    if (!page.has_next_page || !page.end_cursor) break;
+    after = page.end_cursor;
+  }
+  return out;
+}
+
+/** Sends plain text split into Telegram-sized chunks; head is pre-escaped HTML. */
+async function sendLong(chatId, head, text) {
+  const body = String(text || '').trim() || '(пусто)';
+  for (let i = 0; i < body.length; i += DEVIN_CHUNK) {
+    await send(chatId, (i === 0 ? head : '') + esc(body.slice(i, i + DEVIN_CHUNK)));
+  }
+}
+
+let devinTimer = null;
+let devinBusy = false;
+
+function devinWatch() {
+  if (devinTimer || !devin) return;
+  devinTimer = setInterval(devinTick, DEVIN_POLL_MS);
+  devinTimer.unref?.();
+}
+
+function devinUnwatch() {
+  clearInterval(devinTimer);
+  devinTimer = null;
+}
+
+async function devinTick() {
+  if (!devin || devinBusy) return;
+  devinBusy = true;
+  const cur = devin;
+  try {
+    // Status first: messages fetched after a stop are then complete.
+    const s = await devinCall('GET', `/sessions/${encodeURIComponent(cur.id)}`);
+    const msgs = await devinMessages(cur.id);
+    if (devin !== cur) return;
+    for (const m of msgs.slice(cur.seen)) {
+      await sendLong(ADMIN_ID, '🤖 <b>Devin:</b>\n', m.message);
+    }
+    if (msgs.length !== cur.seen) {
+      cur.seen = msgs.length;
+      saveDevin();
+    }
+    if (DEVIN_STOPPED.has(s.status)) {
+      devinUnwatch();
+      const acu = Number(s.acus_consumed || 0).toFixed(2);
+      const line =
+        s.status === 'suspended'
+          ? '💤 Сессия Devin уснула — <code>/dv &lt;текст&gt;</code> разбудит её.'
+          : s.status === 'error'
+            ? '✗ Сессия Devin упала с ошибкой.'
+            : '✓ Сессия Devin завершена.';
+      await send(ADMIN_ID, `${line}\nACU: ${acu}\n${esc(cur.url)}`);
+    }
+  } catch (e) {
+    console.warn('[tg-admin] devin poll:', e.message);
+  } finally {
+    devinBusy = false;
+  }
+}
+
+const DEVIN_USAGE =
+  '<b>Devin</b>\n' +
+  '/devin &lt;задача&gt; — новая сессия, ответы придут сюда\n' +
+  '/devin — статус текущей сессии\n' +
+  '/dv &lt;текст&gt; — ответить текущей сессии\n' +
+  '/devinstop — остановить текущую сессию';
+
+async function devinStart(chatId, prompt) {
+  if (!DEVIN_KEY || !DEVIN_ORG) {
+    return send(chatId, 'Devin не настроен: нужны DEVIN_API_KEY и DEVIN_ORG_ID в .env.');
+  }
+  if (!prompt) {
+    if (!devin) return send(chatId, `Нет активной сессии.\n\n${DEVIN_USAGE}`);
+    try {
+      const s = await devinCall('GET', `/sessions/${encodeURIComponent(devin.id)}`);
+      const detail = s.status_detail ? ` (${esc(s.status_detail)})` : '';
+      return send(
+        chatId,
+        `<b>${esc(s.title || devin.id)}</b>\nСтатус: ${esc(s.status)}${detail}\n` +
+          `ACU: ${Number(s.acus_consumed || 0).toFixed(2)}\n${esc(devin.url)}`
+      );
+    } catch (e) {
+      return send(chatId, `Ошибка: ${esc(e.message)}`);
+    }
+  }
+  console.log(`[tg-admin] /devin: ${prompt.slice(0, 200)}`);
+  try {
+    const body = { prompt, tags: ['tg-admin'] };
+    if (DEVIN_REPOS.length) body.repos = DEVIN_REPOS;
+    if (DEVIN_MAX_ACU > 0) body.max_acu_limit = DEVIN_MAX_ACU;
+    const s = await devinCall('POST', '/sessions', body);
+    devinUnwatch();
+    devin = { id: s.session_id, url: s.url, seen: 0 };
+    saveDevin();
+    devinWatch();
+    return send(
+      chatId,
+      `🚀 Сессия Devin создана\n${esc(s.url)}\n\n` +
+        'Ответы будут приходить сюда. <code>/dv &lt;текст&gt;</code> — ответить, ' +
+        '/devinstop — остановить.'
+    );
+  } catch (e) {
+    return send(chatId, `✗ Не удалось создать сессию: ${esc(e.message)}`);
+  }
+}
+
+async function devinReply(chatId, message) {
+  if (!devin) return send(chatId, `Нет активной сессии.\n\n${DEVIN_USAGE}`);
+  if (!message) return send(chatId, 'Использование: <code>/dv &lt;текст&gt;</code>');
+  try {
+    await devinCall('POST', `/sessions/${encodeURIComponent(devin.id)}/messages`, { message });
+    devinWatch();
+    return send(chatId, '✉️ Отправлено Devin.');
+  } catch (e) {
+    return send(chatId, `✗ Не отправлено: ${esc(e.message)}`);
+  }
+}
+
+async function devinStop(chatId) {
+  if (!devin) return send(chatId, 'Нет активной сессии.');
+  const cur = devin;
+  devinUnwatch();
+  devin = null;
+  saveDevin();
+  try {
+    await devinCall('DELETE', `/sessions/${encodeURIComponent(cur.id)}`);
+    return send(chatId, `⏹ Сессия остановлена.\n${esc(cur.url)}`);
+  } catch (e) {
+    return send(chatId, `Сессия отвязана от чата, но API ответил: ${esc(e.message)}\n${esc(cur.url)}`);
+  }
+}
+
 // ---------------------------------------------------------------- dispatch
 
 async function handleMessage(msg) {
@@ -751,6 +949,12 @@ async function handleMessage(msg) {
       const results = await runHealth();
       return send(chatId, healthText(results));
     }
+    case '/devin':
+      return devinStart(chatId, text.slice(cmd.length).trim());
+    case '/dv':
+      return devinReply(chatId, text.slice(cmd.length).trim());
+    case '/devinstop':
+      return devinStop(chatId);
     case '/cmd': {
       // The shell line is the raw remainder — never tokenized.
       return runCmd(chatId, text.slice(cmd.length).trim());
@@ -783,6 +987,9 @@ async function main() {
       { command: 'cleanup', description: 'Очистка сервера: /cleanup [all|db|tmp|logs|apt|core]' },
       { command: 'deploy', description: 'Деплой origin/main на сервер' },
       { command: 'disk', description: 'Что занимает место на диске' },
+      { command: 'devin', description: 'Задача для Devin: /devin <задача>' },
+      { command: 'dv', description: 'Ответить сессии Devin: /dv <текст>' },
+      { command: 'devinstop', description: 'Остановить сессию Devin' },
       { command: 'whoami', description: 'Мой Telegram ID' },
       { command: 'help', description: 'Справка по командам' },
     ],
@@ -826,6 +1033,9 @@ async function main() {
         .catch((e) => console.warn('[tg-admin] health loop:', e.message));
     }, CHECK_INTERVAL_MS).unref();
   }
+
+  // Resume forwarding a Devin session that was live before a restart.
+  if (devin && DEVIN_KEY && DEVIN_ORG) devinWatch();
 
   // Resume the persisted cursor; on first run seed it by skipping the
   // pending backlog (offset=-1 returns just the latest update id).
