@@ -729,11 +729,17 @@ async function devinMessages(id) {
   return out;
 }
 
-/** Sends plain text split into Telegram-sized chunks; head is pre-escaped HTML. */
+/** Sends plain text in Telegram-sized chunks (head is pre-escaped HTML); throws on failure. */
 async function sendLong(chatId, head, text) {
-  const body = String(text || '').trim() || '(пусто)';
+  // Code points, not UTF-16 units — a split surrogate pair makes Telegram reject the chunk.
+  const body = Array.from(String(text || '').trim() || '(пусто)');
   for (let i = 0; i < body.length; i += DEVIN_CHUNK) {
-    await send(chatId, (i === 0 ? head : '') + esc(body.slice(i, i + DEVIN_CHUNK)));
+    const chunk = body.slice(i, i + DEVIN_CHUNK).join('');
+    await tgCall('sendMessage', {
+      chat_id: chatId,
+      text: (i === 0 ? head : '') + esc(chunk),
+      parse_mode: 'HTML',
+    });
   }
 }
 
@@ -760,11 +766,13 @@ async function devinTick() {
     const s = await devinCall('GET', `/sessions/${encodeURIComponent(cur.id)}`);
     const msgs = await devinMessages(cur.id);
     if (devin !== cur) return;
-    for (const m of msgs.slice(cur.seen)) {
-      await sendLong(ADMIN_ID, '🤖 <b>Devin:</b>\n', m.message);
-    }
-    if (msgs.length !== cur.seen) {
-      cur.seen = msgs.length;
+    // Advance the cursor per delivered message: a failed send is retried next tick.
+    try {
+      for (const m of msgs.slice(cur.seen)) {
+        await sendLong(ADMIN_ID, '🤖 <b>Devin:</b>\n', m.message);
+        cur.seen += 1;
+      }
+    } finally {
       saveDevin();
     }
     if (DEVIN_STOPPED.has(s.status)) {
@@ -846,14 +854,27 @@ async function devinReply(chatId, message) {
 async function devinStop(chatId) {
   if (!devin) return send(chatId, 'Нет активной сессии.');
   const cur = devin;
-  devinUnwatch();
-  devin = null;
-  saveDevin();
+  const forget = () => {
+    if (devin !== cur) return;
+    devinUnwatch();
+    devin = null;
+    saveDevin();
+  };
   try {
     await devinCall('DELETE', `/sessions/${encodeURIComponent(cur.id)}`);
+    forget();
     return send(chatId, `⏹ Сессия остановлена.\n${esc(cur.url)}`);
   } catch (e) {
-    return send(chatId, `Сессия отвязана от чата, но API ответил: ${esc(e.message)}\n${esc(cur.url)}`);
+    // Already finished sessions can't be terminated — just detach them.
+    const s = await devinCall('GET', `/sessions/${encodeURIComponent(cur.id)}`).catch(() => null);
+    if (s && (s.status === 'exit' || s.status === 'error')) {
+      forget();
+      return send(chatId, `⏹ Сессия уже завершена.\n${esc(cur.url)}`);
+    }
+    return send(
+      chatId,
+      `✗ Не удалось остановить: ${esc(e.message)}\nПовтори /devinstop или останови в вебе: ${esc(cur.url)}`
+    );
   }
 }
 
