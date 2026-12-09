@@ -1,16 +1,24 @@
-name: ops-fairseq-probe
+name: ops-ssh
 on:
   workflow_dispatch:
+    inputs:
+      command:
+        description: 'shell command on VPS (via chldeploy+sudo)'
+        required: true
 jobs:
-  probe:
+  run:
     runs-on: ubuntu-latest
     env:
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
     steps:
-      - name: Probe sudo
+      - name: Execute on VPS
+        env:
+          CMD: ${{ inputs.command }}
         run: |
           key="$RUNNER_TEMP/k"; printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"; chmod 600 "$key"
+          printf '%s' "$CMD" > "$RUNNER_TEMP/cmd.sh"
           opts=(-i "$key" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
-          ssh "${opts[@]}" "chldeploy@$DEPLOY_HOST" 'id; sudo -n true 2>/dev/null && echo SUDO_OK || echo NO_SUDO'
+          scp "${opts[@]}" "$RUNNER_TEMP/cmd.sh" "chldeploy@$DEPLOY_HOST:/tmp/ops-cmd.sh"
+          ssh "${opts[@]}" "chldeploy@$DEPLOY_HOST" 'id; sudo -n true 2>/dev/null && echo SUDO_OK || echo NO_SUDO; echo ---output:; sudo -n bash /tmp/ops-cmd.sh 2>&1 || bash /tmp/ops-cmd.sh 2>&1; rm -f /tmp/ops-cmd.sh'
           rm -f "$key"
