@@ -1,0 +1,16 @@
+name: ops-fairseq-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+    steps:
+      - name: Probe sudo
+        run: |
+          key="$RUNNER_TEMP/k"; printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"; chmod 600 "$key"
+          opts=(-i "$key" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          ssh "${opts[@]}" "chldeploy@$DEPLOY_HOST" 'id; sudo -n true 2>/dev/null && echo SUDO_OK || echo NO_SUDO'
+          rm -f "$key"
