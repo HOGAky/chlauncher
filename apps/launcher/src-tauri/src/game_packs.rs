@@ -329,9 +329,11 @@ pub fn bundled_dir() -> Option<PathBuf> {
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
-            let p = d.join("resources").join("games");
-            if p.is_dir() {
-                return Some(p);
+            // NSIS кладёт ресурсы flat рядом с exe, resources/ — страховка.
+            for p in [d.join("games"), d.join("resources").join("games")] {
+                if p.is_dir() {
+                    return Some(p);
+                }
             }
         }
     }

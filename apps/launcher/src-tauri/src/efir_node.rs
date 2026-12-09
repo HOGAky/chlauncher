@@ -50,6 +50,9 @@ fn bundle_dir() -> Option<PathBuf> {
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
+            // NSIS ставит ресурсы flat рядом с exe (<install>/efir-timer),
+            // resources/ — страховка для других бандлеров.
+            v.push(d.join("efir-timer"));
             v.push(d.join("resources").join("efir-timer"));
         }
     }
@@ -61,9 +64,11 @@ fn bundle_dir() -> Option<PathBuf> {
 fn node_bin() -> Option<String> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
-            let bundled = d.join("resources").join("tiktok-sidecar").join("node.exe");
-            if bundled.is_file() {
-                return Some(bundled.to_string_lossy().into_owned());
+            for base in [d.join("tiktok-sidecar"), d.join("resources").join("tiktok-sidecar")] {
+                let bundled = base.join("node.exe");
+                if bundled.is_file() {
+                    return Some(bundled.to_string_lossy().into_owned());
+                }
             }
         }
     }
@@ -73,6 +78,17 @@ fn node_bin() -> Option<String> {
         return Some(dev.to_string_lossy().into_owned());
     }
     Some("node".into())
+}
+
+/// node.exe с учётом самолечебной копии в app-data: при битом обновлении
+/// (ресурсы не доехали) движок всё равно стартует на копии, которую мы
+/// положили при последнем удачном деплое.
+fn node_bin_healed(data_dir: &Path) -> Option<String> {
+    let healed = data_dir.join("efir-timer").join("node.exe");
+    if healed.is_file() {
+        return Some(healed.to_string_lossy().into_owned());
+    }
+    node_bin()
 }
 
 /// Раскатать бандл в `<data>/efir-timer`: код перезаписывается всегда
@@ -292,11 +308,37 @@ impl EfirNode {
 
     async fn spawn_once(self: Arc<Self>) -> Result<Option<i32>, String> {
         let _guard = self.spawn_lock.lock().await;
-        let bundle = bundle_dir().ok_or("бандл efir-timer не найден в ресурсах")?;
         let dir = self.data_dir.join("efir-timer");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        deploy(&bundle, &dir)?;
-        let node = node_bin().ok_or("node.exe не найден")?;
+        // Самолечение: если бандл в ресурсах недоступен (битое обновление,
+        // exe запущен вне установочной папки), но развёртывание в app-data
+        // уже полное — работаем на нём. Движку бандл нужен только для
+        // деплоя, в рантайме он живёт из app-data.
+        let deployed_ok = dir.join("server.js").is_file()
+            && dir.join("engine.js").is_file()
+            && dir.join("public").join("timer.html").is_file()
+            && dir.join("config.json").is_file();
+        match bundle_dir() {
+            Some(bundle) => deploy(&bundle, &dir)?,
+            None if deployed_ok => {
+                tracing::warn!("efir-timer: бандл не найден в ресурсах — использую существующее развёртывание");
+            }
+            None => return Err("бандл efir-timer не найден в ресурсах".into()),
+        }
+        // Самолечебная копия node.exe в app-data — переживает битые
+        // обновления, когда resources пропадают из-под exe.
+        if let Some(src) = node_bin() {
+            let dst = dir.join("node.exe");
+            let stale = match (std::fs::metadata(&src), std::fs::metadata(&dst)) {
+                (Ok(s), Ok(d)) => s.len() != d.len(),
+                (Ok(_), Err(_)) => true,
+                _ => false,
+            };
+            if std::path::Path::new(&src) != dst && stale {
+                let _ = std::fs::copy(&src, &dst);
+            }
+        }
+        let node = node_bin_healed(&self.data_dir).ok_or("node.exe не найден")?;
         let port =
             pick_port(&self.data_dir, &self.bad_ports()).ok_or("нет свободного порта 8741+")?;
 

@@ -203,9 +203,11 @@ pub(crate) fn gifts_dir() -> Option<PathBuf> {
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
-            let p = d.join("resources").join("gifts");
-            if p.is_dir() {
-                return Some(p);
+            // NSIS кладёт ресурсы flat рядом с exe, resources/ — страховка.
+            for p in [d.join("gifts"), d.join("resources").join("gifts")] {
+                if p.is_dir() {
+                    return Some(p);
+                }
             }
         }
     }
@@ -778,9 +780,11 @@ fn widgets_dir() -> Option<PathBuf> {
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
-            let p = d.join("resources").join("widgets");
-            if p.is_dir() {
-                return Some(p);
+            // NSIS кладёт ресурсы flat рядом с exe, resources/ — страховка.
+            for p in [d.join("widgets"), d.join("resources").join("widgets")] {
+                if p.is_dir() {
+                    return Some(p);
+                }
             }
         }
     }
