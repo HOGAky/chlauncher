@@ -60,6 +60,7 @@ apps/launcher/tg-bot/.tg-offset
 apps/launcher/tg-admin-bot/bot.log*
 apps/launcher/tg-admin-bot/bot.pid
 apps/launcher/tg-admin-bot/.tg-offset
+apps/launcher/tg-admin-bot/.devin-session
 tools/rvc-server/*-test*.wav
 # Бандл сайдкара лежит в репо: build.rs копирует его в ресурсы.
 !tools/tiktok-sidecar/dist/
