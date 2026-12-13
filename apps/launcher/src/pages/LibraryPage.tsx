@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '../compone
 import { Badge } from '../components/ui/badge';
 import { Switch } from '../components/ui/switch';
 import RobloxCard from '../components/RobloxCard';
+import WordGameCard from '../components/WordGameCard';
 import GameEditDialog from '../components/GameEditDialog';
 import OnboardingCard from '../components/OnboardingCard';
 
@@ -267,6 +268,13 @@ export default function LibraryPage({ onNavigate }: { onNavigate?: (page: string
                 pack={p}
                 iconUrl={iconUrl(p)}
                 onEdit={isAdmin ? () => setEditing(p.id) : undefined}
+              />
+            ) : p.launch?.kind === 'wordgame' ? (
+              <WordGameCard
+                key={p.id}
+                pack={p}
+                iconUrl={iconUrl(p)}
+                onOpen={() => onNavigate?.('wordgame')}
               />
             ) : (
               <Card key={p.id} className="overflow-hidden">
