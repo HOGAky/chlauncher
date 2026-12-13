@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Виджеты — ЛАВКА СЛОВ</title>
+<style>
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#17112b;color:#fff;margin:0;padding:22px}
+  h1{margin:0 0 4px}.hint{opacity:.65;font-size:13px;margin-bottom:18px}
+  .row{display:flex;align-items:center;gap:10px;background:#241b45;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .name{font-weight:800;min-width:230px}
+  .name small{display:block;font-weight:400;opacity:.6;font-size:12px;margin-top:2px}
+  input{flex:1;background:#17112b;border:1px solid #3b2f6b;border-radius:8px;color:#c4b5fd;padding:7px 10px;font-size:12px}
+  button{background:#3b2f6b;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:700}
+  button:hover{background:#4c3d8a}
+  button.green{background:#16a34a}
+  .back{margin-bottom:14px;background:#16a34a}
+  .copied{color:#86efac}
+</style></head><body>
+<h1>🧩 Виджеты для OBS</h1>
+<div class="hint">Добавь в OBS: Источники → + → Browser → вставь URL. Фон прозрачный.<br>
+Все виджеты двигаются мышью и ресайзятся за фиолетовый уголок — размер и позиция запоминаются.</div>
+<button class="back" onclick="location.href='/panel.html'">← в панель</button>
+<div id="list"></div>
+<script>
+const W=[
+ ["Стороны добро/зло","две панели: подарки и их действия","widget-sides.html"],
+ ["Легенда подарков","на весь экран: иконки + что делают (1920×1080)","widget-legend.html"],
+ ["Последний даритель ДОБРА","аватар+ник+подарок+кол-во","widget-sidefeed.html?side=good"],
+ ["Последний даритель ЗЛА","аватар+ник+подарок+кол-во","widget-sidefeed.html?side=evil"],
+ ["Топ-3 добра","флип-карусель лидеров","widget-top.html?side=good"],
+ ["Топ-3 зла","флип-карусель лидеров","widget-top.html?side=evil"],
+ ["Флип подарка","анимация: даритель → серия его подарков","widget-giftflip.html"],
+];
+const L=document.getElementById("list"),base=location.origin+"/";
+for(const[n,d,p]of W){
+  const url=base+p,r=document.createElement("div");r.className="row";
+  r.innerHTML=`<div class="name">${n}<small>${d}</small></div><input readonly value="${url}">
+    <button>копировать</button><button class="green">открыть</button>`;
+  const[b1,b2]=r.querySelectorAll("button"),inp=r.querySelector("input");
+  b1.onclick=()=>{navigator.clipboard.writeText(url);b1.textContent="✓ скопировано";b1.classList.add("copied");setTimeout(()=>{b1.textContent="копировать";b1.classList.remove("copied")},1500)};
+  b2.onclick=()=>window.open(url);
+  inp.onclick=()=>inp.select();
+  L.appendChild(r);
+}
+</script></body></html>

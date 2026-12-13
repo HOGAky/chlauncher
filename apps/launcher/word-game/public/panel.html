@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ПАНЕЛЬ — ЛАВКА СЛОВ</title>
+<style>
+  :root{--surface:#17112c;--text:#f5f3ff;--primary:#8b5cf6;--secondary:#c4b5fd;
+    --font:"Montserrat",system-ui,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--surface);color:var(--text);font-family:var(--font);padding:18px;max-width:1100px;margin:0 auto}
+  h1{font-size:20px;margin-bottom:12px}
+  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:22px 0 10px;
+    border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:6px}
+  .card{background:rgba(26,20,48,.7);border:1.5px solid rgba(139,92,246,.3);
+    border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  label{font-size:12px;opacity:.7;display:block;margin-bottom:3px}
+  input,select,textarea{width:100%;background:#241d40;border:1px solid #443a6e;border-radius:7px;
+    padding:7px 9px;color:var(--text);font-family:var(--font);font-size:13px}
+  input[type=checkbox]{width:auto}
+  input[type=color]{padding:2px;height:30px;width:44px}
+  textarea{resize:vertical;min-height:60px}
+  button{border:0;border-radius:9px;padding:9px 16px;font-family:var(--font);font-weight:800;
+    font-size:13px;color:#fff;cursor:pointer;background:var(--primary)}
+  button:hover{filter:brightness(1.2)}
+  .sm{padding:5px 10px;font-size:12px}
+  .grey{background:#3b3454}.red{background:#7a2d2d}.green{background:#2d6a3f}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row>*{flex:1;min-width:70px}
+  .row .fix{flex:0 0 auto}
+  .grow2{flex:2}.grow3{flex:3}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:5px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.5}
+  .charhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .charhead .ci{font-size:30px}
+  .charhead input{font-weight:800;font-size:14px}
+  #saved{position:fixed;top:14px;right:16px;font-size:13px;font-weight:800;color:#4ade80;opacity:0;transition:opacity .3s}
+  .del{color:#fca5a5;cursor:pointer;font-size:16px;padding:4px}
+  .packhdr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .wrow{display:grid;grid-template-columns:44px 160px 1fr 36px;gap:8px;align-items:center;margin-bottom:4px}
+  .num{opacity:.5;font-size:12px;text-align:right}
+  .glist{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .gitem{display:flex;align-items:center;gap:7px;background:#241d40;border:1.5px solid #443a6e;
+    border-radius:10px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .gitem:hover{border-color:#f59e0b;background:#2d2452}
+  .gitem img{width:26px;height:26px;object-fit:contain}
+  .gitem .gid{opacity:.45}
+  .gitem span{color:#fbbf24;font-weight:800}
+  /* подарки на действия */
+  .glib{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:340px;overflow:auto}
+  .glib:empty{display:none}
+  .gitem.ex{border-color:#4ade80;background:#1f3a2c}
+  .ghead{flex:0 0 100%;font-size:12px;font-weight:800;opacity:.75;margin:4px 0 2px}
+  .aname{min-width:230px}.aname b{display:block;font-size:14px}.aname small{opacity:.65;font-size:12px}
+  .gcur{display:flex;align-items:center;gap:8px;min-width:220px;background:#241d40;border:1.5px solid #443a6e;
+    border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800}
+  .gcur img{width:38px;height:38px;object-fit:contain}.gcur .c{color:#fbbf24}.gcur.none{opacity:.55;font-weight:600}
+  .warn{color:#fbbf24;font-size:12px;font-weight:800;margin-top:6px}
+  .note{font-size:12px;opacity:.65;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+  <h1 style="margin:0">🎪 ЛАВКА СЛОВ — панель</h1>
+  <button class="green" onclick="location.href='/game.html'">← НАЗАД В ИГРУ</button>
+  <button class="grey" onclick="location.href='/remote.html'">🎮 Пульт</button>
+  <button class="grey" onclick="location.href='/map.html'">🗺 Карта</button>
+  <button class="grey" onclick="location.href='/widgets.html'">🧩 Виджеты</button>
+</div>
+<div id="saved">✓ сохранено</div>
+
+<h2>Общее</h2>
+<div class="card"><div class="row">
+  <div class="grow2"><label>Стрим (чат/подарки)</label>
+  <div id="ttk" style="font-size:12px;font-weight:800;margin-top:4px;color:#a5b4fc">🔌 управляется лаунчером — события приходят через /api/action</div></div>
+  <div><label>Громкость 0..1</label><input id="volume" type="number" step="0.1" min="0" max="1"></div>
+  <div><label>Очки/буква</label><input id="pointsPerLetter" type="number"></div>
+  <div><label>Очки/слово</label><input id="pointsPerWord" type="number"></div>
+  <div><label>+ за закрытую</label><input id="pointsPerUnrevealed" type="number"></div>
+</div><div class="row" style="margin-top:8px">
+  <div><label>Авто-след. слово, сек (0=вручную)</label><input id="autoNextDelaySec" type="number"></div>
+  <div><label>Время на сейв, сек (руина)</label><input id="ruinDuration" type="number"></div>
+  <div><label>Пауза после сейва, сек</label><input id="savePauseSec" type="number"></div>
+  <div><label>Префикс угадайки</label><input id="wordGuessPrefix"></div>
+  <div class="fix" style="padding-top:18px"><label><input id="chatGuessingEnabled" type="checkbox"> чат угадывает</label></div>
+</div><div class="row" style="margin-top:8px">
+  <div><label>Имя стримера (рейтинг)</label><input id="streamerName"></div><div class="grow2"><label>Аватарка стримера (URL)</label><input id="streamerAvatar"></div>
+  <div><label>₽ за 1 подсказку (донат)</label><input id="donateHintRate" type="number"></div>
+  <div><label>Цена подсказки (очки)</label><input id="hintCost" type="number"></div>
+  <div><label>Окно комбо, сек</label><input id="comboWindowSec" type="number"></div>
+  <div><label>Комбо макс. xN</label><input id="comboMaxMult" type="number"></div>
+  <div><label>Штраф ловушки</label><input id="trapPenalty" type="number"></div>
+  <div><label>Босс каждый N-й</label><input id="bossEvery" type="number"></div>
+  <div><label>HP босса/буква</label><input id="bossHpPerLetter" type="number"></div>
+  <div class="fix" style="padding-top:18px"><label><input id="trapEnabled" type="checkbox"> ловушки</label></div>
+  <div class="fix" style="padding-top:18px"><label title="Персонажи озвучивают реплики голосом"><input id="ttsEnabled" type="checkbox"> озвучка реплик</label></div>
+  <div class="fix" style="padding-top:18px"><label>голос:
+    <select id="ttsMode"><option value="edge">нейросети (mp3)</option><option value="browser">браузер</option></select></label></div>
+  <div class="fix" style="padding-top:18px"><label title="Лёгкий → Средний → Сложный → Эксперт → Легенда: меньше подаренных букв, больше ловушек, быстрее пират, сильнее босс, больше очков"><input id="difficultyEnabled" type="checkbox"> сложность растёт с биомом</label></div>
+</div><div class="row" style="margin-top:8px">
+  <div><label>Подаренные буквы на старте (0=нет)</label><input id="freeStartLetters" type="number" min="0" max="5"></div>
+  <div><label>Пират крадёт 1 букву, %</label><input id="steal1" type="number" min="0" max="100"></div>
+  <div><label>2 буквы, %</label><input id="steal2" type="number" min="0" max="100"></div>
+  <div><label>3 буквы, %</label><input id="steal3" type="number" min="0" max="100"></div>
+  <div><label>4 буквы, %</label><input id="steal4" type="number" min="0" max="100"></div>
+</div></div>
+
+<h2>🎁 Подарки на действия</h2>
+<div class="note">Впиши сумму монет — покажу подарки ровно за эту цену и ближайшие дешевле. Нажми на подарок, чтобы привязать его к действию, затем «СОХРАНИТЬ» внизу.</div>
+<div id="actgifts"></div>
+
+<h2>Биомы (острова)</h2>
+<div id="biomes"></div>
+<button class="sm grey" onclick="addBiome()">+ биом</button>
+
+<h2>Персонажи</h2>
+<div id="chars"></div>
+<button class="sm grey" onclick="addChar()">+ персонаж</button>
+
+<h2>Паки слов</h2>
+<div id="packs"></div>
+<button class="sm grey" onclick="addPack()">+ пак</button>
+
+<h2 style="margin-top:26px"></h2>
+<div class="row"><button class="green" style="font-size:16px;padding:14px" onclick="save()">💾 СОХРАНИТЬ</button>
+<button class="grey" onclick="location.reload()">отменить</button></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let cfg=null;
+const ACTIONS=[
+  ["none","— нет действия"],["reveal_random","открыть случ. букву"],["hint","подсказка-загадка"],
+  ["hide_random","пират: украсть букву"],["save","сейв: отбить пирата / в запас"],
+  ["reveal_half","открыть полслова"],["roulette_letter","рулетка буквы"],
+  ["reveal_word","открыть всё слово"],["curse","спрятать подсказку 30с"],
+  ["grant_hint","+N подсказок на баланс автора"],["grant_save","+N сейвов в запас"],
+  ["change_word","сменить слово (стереть прогресс)"]];
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+function charHtml(c,i){
+  return `<div class="card">
+    <div class="charhead">
+      <input type="color" value="${c.color||"#8b5cf6"}" onchange="cfg.characters[${i}].color=this.value" style="width:38px">
+      <input style="width:56px;text-align:center;font-size:20px" value="${esc(c.icon)}" onchange="cfg.characters[${i}].icon=this.value" title="эмодзи">
+      <input class="grow2" value="${esc(c.name)}" onchange="cfg.characters[${i}].name=this.value">
+      <label class="fix"><input type="checkbox" ${c.enabled!==false?"checked":""} onchange="cfg.characters[${i}].enabled=this.checked"> вкл</label>
+      <span class="del" onclick="if(confirm('Удалить?')){cfg.characters.splice(${i},1);render()}">✕</span>
+    </div>
+    <div class="row">
+      <div><label>действие</label><select onchange="cfg.characters[${i}].action=this.value">
+        ${ACTIONS.map(([v,l])=>`<option value="${v}" ${c.action===v?"selected":""}>${l}</option>`).join("")}
+      </select></div>
+      <div><label>роль</label><select onchange="cfg.characters[${i}].role=this.value">
+        ${["host","helper","saver","ruiner","boss","roulette","jackpot"].map(r=>`<option ${c.role===r?"selected":""}>${r}</option>`).join("")}
+      </select></div>
+      <div><label>параметр (шт/сек)</label><input type="number" value="${c.param||1}" onchange="cfg.characters[${i}].param=+this.value"></div>
+      <div class="grow3"><label>картинка-модель (URL или файл в public)</label>
+        <input value="${esc(c.image)}" placeholder="напр. /img/gnome.png" onchange="cfg.characters[${i}].image=this.value"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="grow3"><label>🎁 подарок-триггер — поиск по названию или цене</label>
+        <input placeholder="начни вводить: rose, galaxy, 1000..." oninput="giftSearch(${i},this.value)">
+        <div class="glist" id="glist_${i}"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>id</label><input id="gid_${i}" value="${esc(c.gift?.gift_id||"")}" onchange="setGift(${i},'gift_id',this.value)"></div>
+      <div class="grow2"><label>название</label><input id="gname_${i}" value="${esc(c.gift?.name||"")}" onchange="setGift(${i},'name',this.value)"></div>
+      <div class="grow3"><label>иконка (URL)</label><input id="gicon_${i}" value="${esc(c.gift?.icon||"")}" onchange="setGift(${i},'icon',this.value)"></div>
+      <div class="fix"><label> </label><img id="gimg_${i}" src="${esc(c.gift?.icon||"")}" style="width:34px;height:34px;object-fit:contain" onerror="this.style.visibility='hidden'"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="grow3"><label>реплики при активации (каждая с новой строки)</label>
+        <textarea onchange="cfg.characters[${i}].lines.act=this.value.split('\\n').filter(Boolean)">${esc((c.lines?.act||[]).join("\n"))}</textarea></div>
+    </div>
+  </div>`;
+}
+function setGift(i,k,v){
+  if(!cfg.characters[i].gift)cfg.characters[i].gift={gift_id:"",ids:[],name:"",cost:0,icon:""};
+  cfg.characters[i].gift[k]=v;
+  if(k==="gift_id")cfg.characters[i].gift.ids=[v];
+  if(k==="icon"){const im=$("gimg_"+i);if(im)im.src=v;}
+}
+/* --- поиск подарка по каталогу TikTok --- */
+let GIFTDB=[];
+function giftSearch(i,q){
+  const box=$("glist_"+i);if(!box)return;
+  q=(q||"").trim().toLowerCase();
+  if(q.length<1){box.innerHTML="";return;}
+  const hits=GIFTDB.filter(g=>(g.name||"").toLowerCase().includes(q)||String(g.id)===q||String(g.cost)===q).slice(0,12);
+  box.innerHTML=hits.map((g,j)=>`<div class="gitem" onclick="pickGift(${i},'${g.id}')">
+    ${g.icon?`<img src="${g.icon}">`:"🎁"}<b>${esc(g.name)}</b><span>${g.cost}🪙</span><span class="gid">#${g.id}</span></div>`).join("")
+    ||'<div style="opacity:.5;font-size:12px;padding:4px">ничего не найдено</div>';
+}
+function pickGift(i,id){
+  const g=GIFTDB.find(x=>String(x.id)===String(id));if(!g)return;
+  if(!cfg.characters[i].gift)cfg.characters[i].gift={};
+  cfg.characters[i].gift={gift_id:String(g.id),ids:[String(g.id)],name:g.name,cost:g.cost,icon:g.icon||""};
+  $("gid_"+i).value=String(g.id);$("gname_"+i).value=g.name;$("gicon_"+i).value=g.icon||"";
+  $("gimg_"+i).src=g.icon||"";$("glist_"+i).innerHTML="";
+}
+fetch("/api/gifts").then(r=>r.json()).then(j=>{GIFTDB=j.gifts||[];if(cfg)$("actgifts").innerHTML=actsHtml()});
+/* --- подарки на действия: одна строка на действие, выбор по монетам или названию --- */
+const gkey=g=>g.gift_id?"#"+g.gift_id:(g.name||"").toLowerCase()+"|"+(+g.cost||0);
+const hasGift=c=>c.gift&&(c.gift.gift_id||c.gift.name);
+function actsHtml(){
+  const used={};
+  cfg.characters.forEach(c=>{if(hasGift(c))(used[gkey(c.gift)]=used[gkey(c.gift)]||[]).push(c.name)});
+  let h=cfg.characters.map((c,i)=>{
+    if(!c.action||c.action==="none")return "";
+    const g=hasGift(c)?c.gift:null, lab=(ACTIONS.find(a=>a[0]===c.action)||[0,c.action])[1];
+    const dup=g?used[gkey(g)].filter(n=>n!==c.name):[];
+    // иконку и цену для показа берём из каталога, если в конфиге их нет
+    const lib=g&&(GIFTDB.find(x=>g.gift_id&&x.id===String(g.gift_id))||GIFTDB.find(x=>(x.name||"").toLowerCase()===(g.name||"").toLowerCase()));
+    const gi=g&&(g.icon||lib?.icon||""), gc=g&&(lib?.cost||+g.cost||"?");
+    return `<div class="card" style="${c.enabled===false?"opacity:.5":""}">
+      <div class="row">
+        <div class="fix aname"><b>${esc(lab)}</b><small>${esc(c.icon)} ${esc(c.name)}${c.enabled===false?" (выкл)":""}</small></div>
+        <div class="fix gcur ${g?"":"none"}">${g?`${gi?`<img src="${esc(gi)}" onerror="this.style.display='none'">`:"🎁"}<span>${esc(g.name||"#"+g.gift_id)}</span><span class="c">${gc}🪙</span>`:"подарок не задан"}</div>
+        <div><label>💰 сколько монет</label><input type="number" min="1" id="acoin_${i}" placeholder="напр. 100" oninput="actLib(${i})"></div>
+        <div class="grow2"><label>или название подарка</label><input id="aq_${i}" placeholder="rose, galaxy…" oninput="actLib(${i})"></div>
+        <div class="fix" style="padding-top:16px"><button class="sm grey" onclick="actLib(${i},1)">все подарки</button>
+          <button class="sm red" onclick="cfg.characters[${i}].gift=null;render()">убрать</button></div>
+      </div>
+      ${dup.length?`<div class="warn">⚠ этот же подарок стоит у: ${esc(dup.join(", "))} — сработает только первый в списке</div>`:""}
+      <div class="glib" id="alib_${i}"></div></div>`;
+  }).join("");
+  const have=new Set(cfg.characters.map(c=>c.action));
+  h+=ACTIONS.filter(a=>a[0]!=="none"&&!have.has(a[0])).map(a=>`<div class="card"><div class="row">
+    <div class="aname"><b>${a[1]}</b><small>нет персонажа для этого действия</small></div>
+    <div class="fix"><button class="sm grey" onclick="addChar('${a[0]}')">+ создать персонажа</button></div></div></div>`).join("");
+  return h;
+}
+function actLib(i,all){
+  const box=$("alib_"+i),coins=+$("acoin_"+i).value||0,q=$("aq_"+i).value.trim().toLowerCase();
+  if(!coins&&!q&&!all){box.innerHTML="";return;}
+  const list=GIFTDB.map((g,j)=>({g,j})).filter(x=>!q||(x.g.name||"").toLowerCase().includes(q));
+  const item=x=>`<div class="gitem ${coins&&x.g.cost===coins?"ex":""}" onclick="assignGift(${i},${x.j})" title="${esc(x.g.name)}">
+    ${x.g.icon?`<img loading="lazy" src="${esc(x.g.icon)}">`:"🎁"}<b>${esc(x.g.name)}</b><span>${x.g.cost}🪙</span></div>`;
+  const empty=t=>`<div style="opacity:.5;font-size:12px;padding:4px">${t}</div>`;
+  let h;
+  if(coins){
+    const ex=list.filter(x=>x.g.cost===coins), lo=list.filter(x=>x.g.cost<coins).sort((a,b)=>b.g.cost-a.g.cost).slice(0,60);
+    h=`<div class="ghead">ровно ${coins} 🪙 — ${ex.length} шт.</div>`+(ex.map(item).join("")||empty("подарков ровно за эту цену нет"));
+    if(lo.length)h+=`<div class="ghead">дешевле — ближайшие по цене</div>`+lo.map(item).join("");
+  }else h=`<div class="ghead">${list.length} подарков${q?"":" — весь каталог"}</div>`+(list.map(item).join("")||empty("ничего не найдено"));
+  box.innerHTML=h;
+}
+function assignGift(i,j){
+  const g=GIFTDB[j];if(!g)return;
+  cfg.characters[i].gift={gift_id:g.id?String(g.id):"",ids:g.id?[String(g.id)]:[],name:g.name,cost:g.cost,icon:g.icon||""};
+  render();
+  const s=$("saved");s.textContent="подарок выбран — нажми СОХРАНИТЬ";s.style.opacity=1;
+  setTimeout(()=>{s.style.opacity=0;setTimeout(()=>s.textContent="✓ сохранено",300)},2500);
+}
+/* подключение к эфиру вынесено в лаунчер — панель только принимает события */
+const BGS=["summer","jungle","ice","desert","volcano"];
+function biomeHtml(b,i){
+  const bc=b.chars&&b.chars.crow||{};
+  return `<div class="card"><div class="row">
+    <div class="fix"><input style="width:52px;text-align:center;font-size:18px" value="${esc(b.icon)}" onchange="cfg.biomes[${i}].icon=this.value"></div>
+    <div><label>название</label><input value="${esc(b.name)}" onchange="cfg.biomes[${i}].name=this.value"></div>
+    <div><label>фон</label><select onchange="cfg.biomes[${i}].bg=this.value">
+      ${BGS.map(x=>`<option ${b.bg===x?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div class="grow2"><label>описание</label><input value="${esc(b.desc)}" onchange="cfg.biomes[${i}].desc=this.value"></div>
+    <span class="del fix" onclick="if(confirm('Удалить биом?')){cfg.biomes.splice(${i},1);render()}">✕</span>
+  </div><div class="row" style="margin-top:8px">
+    <div class="grow2"><label>🐦 птица-помощник биома (имя)</label>
+      <input value="${esc(bc.name||"")}" placeholder="как ворону зовут здесь" onchange="setBChar(${i},'name',this.value)"></div>
+    <div class="grow3"><label>картинка птицы (URL/файл)</label>
+      <input value="${esc(bc.image||"")}" onchange="setBChar(${i},'image',this.value)"></div>
+  </div></div>`;
+}
+function setBChar(i,k,v){
+  if(!cfg.biomes[i].chars)cfg.biomes[i].chars={};
+  if(!cfg.biomes[i].chars.crow)cfg.biomes[i].chars.crow={};
+  cfg.biomes[i].chars.crow[k]=v;
+}
+function addBiome(){cfg.biomes.push({id:"biome"+Date.now(),name:"Новый биом",icon:"🏝️",desc:"",bg:"summer",chars:{}});render()}
+function packHtml(p,i){
+  return `<div class="card">
+    <div class="packhdr">
+      <input style="width:52px;text-align:center;font-size:18px" value="${esc(p.icon)}" onchange="cfg.packs[${i}].icon=this.value">
+      <input style="width:140px" value="${esc(p.name)}" onchange="cfg.packs[${i}].name=this.value" title="имя">
+      <input class="grow3" value="${esc(p.theme)}" onchange="cfg.packs[${i}].theme=this.value" title="тема">
+      <select style="width:150px" onchange="cfg.packs[${i}].biome=this.value" title="биом">
+        <option value="">— биом —</option>
+        ${(cfg.biomes||[]).map(b=>`<option value="${b.id}" ${p.biome===b.id?"selected":""}>${b.icon||""} ${b.name}</option>`).join("")}
+      </select>
+      <span class="del" onclick="if(confirm('Удалить пак?')){cfg.packs.splice(${i},1);render()}">✕</span>
+    </div>
+    ${p.words.map((w,j)=>`<div class="wrow">
+      <span class="num">${j+1}</span>
+      <input value="${esc(w.word)}" placeholder="СЛОВО" onchange="cfg.packs[${i}].words[${j}].word=this.value.toUpperCase()">
+      <input value="${esc(w.hint)}" placeholder="подсказка вороны" onchange="cfg.packs[${i}].words[${j}].hint=this.value">
+      <span class="del" onclick="cfg.packs[${i}].words.splice(${j},1);render()">✕</span>
+    </div>`).join("")}
+    <button class="sm grey" style="margin-top:6px" onclick="cfg.packs[${i}].words.push({word:'',hint:''});render()">+ слово</button>
+  </div>`;
+}
+function addChar(act){cfg.characters.push({id:"char"+Date.now(),name:"Новый",role:"helper",icon:"🎭",
+  image:"",color:"#8b5cf6",enabled:true,action:act||"reveal_random",param:1,gift:null,lines:{act:[]}});render()}
+function addPack(){cfg.packs.push({id:"pack"+Date.now(),name:"Новый",theme:"Тема",icon:"📦",words:[{word:"",hint:""}]});render()}
+function render(){
+  $("chars").innerHTML=cfg.characters.map(charHtml).join("");
+  $("actgifts").innerHTML=actsHtml();
+  $("biomes").innerHTML=(cfg.biomes||[]).map(biomeHtml).join("");
+  $("packs").innerHTML=cfg.packs.map(packHtml).join("");
+}
+function save(){
+  for(const k of ["wordGuessPrefix","streamerName","streamerAvatar"])cfg[k]=$(k).value;
+  for(const k of ["volume","pointsPerLetter","pointsPerWord","pointsPerUnrevealed","autoNextDelaySec","ruinDuration","savePauseSec","hintCost","donateHintRate","comboWindowSec","comboMaxMult","trapPenalty","bossEvery","bossHpPerLetter","freeStartLetters"])
+    cfg[k]=+$(k).value;
+  cfg.pirateStealChances={1:+$("steal1").value||0,2:+$("steal2").value||0,
+    3:+$("steal3").value||0,4:+$("steal4").value||0};
+  cfg.chatGuessingEnabled=$("chatGuessingEnabled").checked;
+  cfg.trapEnabled=$("trapEnabled").checked;
+  cfg.ttsEnabled=$("ttsEnabled").checked;
+  cfg.ttsMode=$("ttsMode").value;
+  cfg.difficultyEnabled=$("difficultyEnabled").checked;
+  fetch("/api/config",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({cfg})}).then(r=>r.json()).then(j=>{
+    if(j.ok){$("saved").style.opacity=1;setTimeout(()=>$("saved").style.opacity=0,1500);}
+  });
+}
+fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;
+  for(const k of ["wordGuessPrefix","streamerName","streamerAvatar"])$(k).value=cfg[k]??"";
+  for(const k of ["volume","pointsPerLetter","pointsPerWord","pointsPerUnrevealed","autoNextDelaySec","ruinDuration","savePauseSec","hintCost","donateHintRate","comboWindowSec","comboMaxMult","trapPenalty","bossEvery","bossHpPerLetter","freeStartLetters"])
+    $(k).value=cfg[k]??0;
+  const sc=cfg.pirateStealChances||{1:70,2:15,3:10,4:5};
+  for(const k of [1,2,3,4])$("steal"+k).value=sc[k]??0;
+  $("chatGuessingEnabled").checked=cfg.chatGuessingEnabled!==false;
+  $("trapEnabled").checked=cfg.trapEnabled!==false;
+  $("ttsEnabled").checked=cfg.ttsEnabled!==false;
+  $("ttsMode").value=cfg.ttsMode||"edge";
+  $("difficultyEnabled").checked=cfg.difficultyEnabled!==false;
+  render();
+});
+</script>
+</body>
+</html>

@@ -22,6 +22,7 @@ pub mod builtin_games;
 pub mod commands;
 pub mod downloads;
 pub mod efir_node;
+pub mod word_game;
 pub mod efirtimer;
 pub mod events;
 pub mod forwarder;
@@ -238,6 +239,17 @@ pub fn run() {
                 tauri::async_runtime::spawn(async move { n.supervise().await });
                 tauri::async_runtime::spawn(efir_node::bridge(
                     efir_node.clone(),
+                    raw_stream_tx.subscribe(),
+                ));
+            }
+            // «Лавка слов» — node-игра угадывания слов; события из того
+            // же пайплайна по контракту RULES-FOR-LAUNCHER.md.
+            let word_game = word_game::WordGame::new(data_dir.clone());
+            {
+                let n = word_game.clone();
+                tauri::async_runtime::spawn(async move { n.supervise().await });
+                tauri::async_runtime::spawn(word_game::bridge(
+                    word_game.clone(),
                     raw_stream_tx.subscribe(),
                 ));
             }
@@ -477,6 +489,7 @@ pub fn run() {
                 subathon: subathon.clone(),
                 efirtimer: efirtimer.clone(),
                 efir_node: efir_node.clone(),
+                word_game: word_game.clone(),
                 queue: queue.clone(),
                 hype: hype.clone(),
                 points: points.clone(),
@@ -888,6 +901,9 @@ pub fn run() {
             commands::subathon_status,
             commands::save_subathon_cfg,
             commands::efir_node_state,
+            commands::word_game_state,
+            commands::word_game_action,
+            commands::word_game_get,
             commands::efir_node_action,
             commands::efir_node_get,
             commands::efir_node_set_config,

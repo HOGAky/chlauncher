@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="fbody" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#fde047"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#dc2626"/>
+    </radialGradient>
+    <linearGradient id="fwing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/><stop offset="60%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="fbeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="194" rx="60" ry="9" fill="rgba(0,0,0,.35)"/>
+  <!-- огненный хвост -->
+  <path d="M140 150 Q186 140 190 168 Q176 162 168 172 Q182 178 178 190 Q158 184 148 172 Z" fill="url(#fwing)"/>
+  <path d="M144 158 Q172 152 176 172 Q162 168 152 176 Z" fill="url(#flame)" opacity=".8"/>
+  <!-- тело -->
+  <ellipse cx="96" cy="140" rx="52" ry="54" fill="url(#fbody)"/>
+  <ellipse cx="84" cy="152" rx="32" ry="36" fill="#fde047" opacity=".7"/>
+  <!-- крыло пламени -->
+  <path d="M60 114 Q24 124 30 160 Q40 146 48 154 Q38 172 52 182 Q74 170 84 138 Q76 118 60 114 Z" fill="url(#fwing)"/>
+  <!-- голова -->
+  <circle cx="110" cy="82" r="38" fill="url(#fbody)"/>
+  <!-- гребень-пламя -->
+  <path d="M98 48 Q94 24 78 14 Q96 20 102 36 Q106 16 118 8 Q112 26 118 40 Q126 24 138 22 Q128 34 128 48 Q112 38 98 48 Z" fill="url(#flame)"/>
+  <!-- глаза пылающие -->
+  <circle cx="98" cy="78" r="10.5" fill="#fff"/><circle cx="100" cy="80" r="5.5" fill="#7f1d1d"/><circle cx="102" cy="77" r="2" fill="#fff"/>
+  <circle cx="130" cy="78" r="10.5" fill="#fff"/><circle cx="128" cy="80" r="5.5" fill="#7f1d1d"/><circle cx="130" cy="77" r="2" fill="#fff"/>
+  <path d="M88 62 Q98 57 108 63" stroke="#991b1b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M120 63 Q130 57 140 62" stroke="#991b1b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- клюв -->
+  <path d="M84 90 Q60 94 46 106 Q64 106 84 104 Q88 96 84 90 Z" fill="url(#fbeak)"/>
+  <path d="M84 104 Q70 112 58 120 Q74 120 88 110 Z" fill="#b45309"/>
+  <!-- лапки -->
+  <path d="M84 192 v8 M84 200 l-9 4 M84 200 l9 4" stroke="#ea8c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 192 v8 M112 200 l-9 4 M112 200 l9 4" stroke="#ea8c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="82" cy="118" rx="16" ry="10" fill="#fff7cc" opacity=".5"/>
+</svg>

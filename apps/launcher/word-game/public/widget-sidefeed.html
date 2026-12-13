@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Виджет: лента стороны</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif}
+  html,body{background:transparent;height:100%;overflow:hidden}
+  #w{position:absolute;width:340px;user-select:none}
+  h3{font-size:15px;font-weight:900;letter-spacing:1px;text-align:center;margin-bottom:8px;
+    text-shadow:0 2px 6px #000}
+  .row{display:flex;align-items:center;gap:10px;padding:7px 6px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{opacity:0;transform:translateX(-24px) scale(.9)}}
+  .av{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#1e293b;flex:none}
+  .av.ph{display:flex;align-items:center;justify-content:center;font-size:22px}
+  .good .av{border:2px solid #22c55e;box-shadow:0 0 10px rgba(34,197,94,.5)}
+  .evil .av{border:2px solid #ef4444;box-shadow:0 0 10px rgba(239,68,68,.5)}
+  .mid{flex:1;min-width:0;text-shadow:0 2px 5px #000}
+  .nick{color:#fff;font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gname{font-size:12px;font-weight:700;margin-top:2px}
+  .good .gname{color:#86efac}.evil .gname{color:#fca5a5}
+  .right{display:flex;flex-direction:column;align-items:center;flex:none}
+  .gicon{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+  .gicon.emo{font-size:28px;line-height:36px}
+  .cnt{color:#fbbf24;font-weight:900;font-size:12px;text-shadow:0 2px 4px #000}
+  .empty{text-align:center;color:#e2e8f0;font-weight:700;opacity:.7;padding:16px 0;text-shadow:0 2px 5px #000}
+  #grip{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;cursor:nwse-resize;border-radius:5px;
+    background:rgba(139,92,246,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px}
+</style></head><body>
+<div id="w">
+  <h3 id="tag"></h3>
+  <div id="rows"></div>
+  <div id="grip">⤡</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),W=$("w");
+const side=new URLSearchParams(location.search).get("side")==="evil"?"evil":"good";
+const SC=side==="evil"?"#f87171":"#86efac";
+W.classList.add(side);
+$("tag").textContent=side==="evil"?"🏴‍☠️ СТОРОНА ЗЛА":"✨ СТОРОНА ДОБРА";
+$("tag").style.color=SC;
+
+const st=JSON.parse(localStorage.getItem("w_sidefeed_"+side)||"{}");
+W.style.left=(st.x??10)+"px";W.style.top=(st.y??10)+"px";W.style.width=(st.w??340)+"px";
+const save=()=>localStorage.setItem("w_sidefeed_"+side,JSON.stringify({x:parseInt(W.style.left),y:parseInt(W.style.top),w:parseInt(W.style.width)}));
+let drag=null;
+W.addEventListener("pointerdown",e=>{if(e.target.id==="grip")return;drag={x:e.clientX,y:e.clientY,l:parseInt(W.style.left),t:parseInt(W.style.top)};W.setPointerCapture(e.pointerId)});
+W.addEventListener("pointermove",e=>{if(!drag)return;W.style.left=drag.l+e.clientX-drag.x+"px";W.style.top=drag.t+e.clientY-drag.y+"px"});
+W.addEventListener("pointerup",()=>{if(drag){drag=null;save()}});
+$("grip").addEventListener("pointerdown",e=>{e.stopPropagation();const s={x:e.clientX,w:parseInt(W.style.width)};
+  const mv=e2=>{W.style.width=Math.max(200,Math.min(700,s.w+e2.clientX-s.x))+"px"};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);save()};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);e.preventDefault()});
+
+let feed=[],giftIcons={};
+fetch("/api/gifts").then(r=>r.json()).then(j=>{for(const g of j.gifts||[])giftIcons[g.name.toLowerCase()+"|"+g.cost]=g.icon});
+fetch("/api/state").then(r=>r.json()).then(j=>{const s=j.state||j;feed=s.recentGifts||[];render()});
+const es=new EventSource("/events");
+es.addEventListener("giftFeed",e=>{const d=JSON.parse(e.data);feed.push(d.rec);if(feed.length>60)feed.shift();render()});
+
+const ava=u=>u?`<img class="av" src="${u}" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;av ph&quot;>🎁</div>'">`:`<div class="av ph">🎁</div>`;
+function row(g){
+  const ic=g.icon||giftIcons[(g.giftName||"").toLowerCase()+"|"+g.cost]||"";
+  return `<div class="row">${ava(g.avatar)}
+    <div class="mid"><div class="nick">${g.nick}</div><div class="gname">${g.giftName||"подарок"}</div></div>
+    <div class="right">${ic?`<img class="gicon" src="${ic}" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;gicon emo&quot;>🎁</div>'">`:`<div class="gicon emo">🎁</div>`}
+    <div class="cnt">×${g.count}</div></div></div>`;
+}
+function render(){
+  const mine=feed.filter(g=>g.side===side).slice(-4).reverse();
+  $("rows").innerHTML=mine.length?mine.map(row).join(""):"<div class='empty'>пока никто не закинул</div>";
+}
+</script></body></html>

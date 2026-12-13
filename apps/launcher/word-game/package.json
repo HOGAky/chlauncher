@@ -1,0 +1,1 @@
+{"name":"lavka-slov","version":"1.0.0","main":"engine.js","scripts":{"start":"node server.js"},"type":"commonjs","dependencies":{"msedge-tts":"^2.1.1"}}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="fskin" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#ffe8d6"/><stop offset="100%" stop-color="#f0b98f"/>
+    </radialGradient>
+    <linearGradient id="fhair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="fdress" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+    <radialGradient id="fwing" cx="40%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity=".95"/><stop offset="100%" stop-color="#7dd3fc" stop-opacity=".55"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="196" rx="60" ry="9" fill="rgba(0,0,0,.3)"/>
+  <!-- крылья -->
+  <ellipse cx="58" cy="118" rx="34" ry="48" fill="url(#fwing)" transform="rotate(-24 58 118)"/>
+  <ellipse cx="142" cy="118" rx="34" ry="48" fill="url(#fwing)" transform="rotate(24 142 118)"/>
+  <ellipse cx="52" cy="126" rx="18" ry="30" fill="#bae6fd" opacity=".5" transform="rotate(-24 52 126)"/>
+  <ellipse cx="148" cy="126" rx="18" ry="30" fill="#bae6fd" opacity=".5" transform="rotate(24 148 126)"/>
+  <!-- платье -->
+  <path d="M66 200 Q68 150 84 142 L116 142 Q132 150 134 200 Z" fill="url(#fdress)"/>
+  <path d="M66 200 Q76 178 100 176 Q124 178 134 200 Z" fill="#86efac" opacity=".6"/>
+  <!-- лепестки подола -->
+  <path d="M70 198 Q76 184 88 180 Q84 194 84 198 Z M130 198 Q124 184 112 180 Q116 194 116 198 Z" fill="#bbf7d0"/>
+  <!-- руки -->
+  <ellipse cx="66" cy="152" rx="10" ry="16" fill="url(#fskin)" transform="rotate(20 66 152)"/>
+  <ellipse cx="134" cy="152" rx="10" ry="16" fill="url(#fskin)" transform="rotate(-20 134 152)"/>
+  <!-- палочка -->
+  <rect x="142" y="96" width="5" height="56" rx="2.5" fill="#d97706" transform="rotate(-18 144 124)"/>
+  <path d="M150 84 l3.5 7 7.5 1-5.5 5.3 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5-5.5-5.3 7.5-1z" fill="#fde047"/>
+  <circle cx="150" cy="94" r="14" fill="#fde047" opacity=".3"/>
+  <!-- голова -->
+  <circle cx="100" cy="96" r="40" fill="url(#fskin)"/>
+  <!-- волосы -->
+  <path d="M60 96 Q54 46 100 44 Q146 46 140 96 Q138 70 122 62 Q132 86 128 92 Q120 66 100 62 Q80 66 72 92 Q68 86 78 62 Q62 70 60 96 Z" fill="url(#fhair)"/>
+  <path d="M62 90 Q58 120 70 138 Q72 112 76 98 Z" fill="url(#fhair)"/>
+  <path d="M138 90 Q142 120 130 138 Q128 112 124 98 Z" fill="url(#fhair)"/>
+  <!-- венок -->
+  <g fill="#4ade80"><ellipse cx="74" cy="58" rx="7" ry="4" transform="rotate(-20 74 58)"/>
+  <ellipse cx="100" cy="50" rx="7" ry="4"/><ellipse cx="126" cy="58" rx="7" ry="4" transform="rotate(20 126 58)"/></g>
+  <g fill="#f9a8d4"><circle cx="74" cy="56" r="4"/><circle cx="100" cy="48" r="4"/><circle cx="126" cy="56" r="4"/></g>
+  <g fill="#fff"><circle cx="74" cy="56" r="1.6"/><circle cx="100" cy="48" r="1.6"/><circle cx="126" cy="56" r="1.6"/></g>
+  <!-- глаза -->
+  <ellipse cx="84" cy="94" rx="8.5" ry="9.5" fill="#fff"/><circle cx="85" cy="96" r="5" fill="#15803d"/><circle cx="87" cy="93" r="1.8" fill="#fff"/>
+  <ellipse cx="116" cy="94" rx="8.5" ry="9.5" fill="#fff"/><circle cx="115" cy="96" r="5" fill="#15803d"/><circle cx="117" cy="93" r="1.8" fill="#fff"/>
+  <!-- реснички -->
+  <path d="M75 86 l-4 -3 M78 84 l-3 -4" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M125 86 l4 -3 M122 84 l3 -4" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M76 78 Q84 74 92 78" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M108 78 Q116 74 124 78" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- носик и улыбка -->
+  <ellipse cx="100" cy="106" rx="4.5" ry="5" fill="#f0b98f"/>
+  <path d="M92 116 Q100 122 108 116" stroke="#c2410c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="76" cy="104" rx="6" ry="4" fill="#f9a8d4" opacity=".6"/>
+  <ellipse cx="124" cy="104" rx="6" ry="4" fill="#f9a8d4" opacity=".6"/>
+</svg>

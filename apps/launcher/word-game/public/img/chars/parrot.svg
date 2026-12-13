@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="pbody" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="60%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/>
+    </radialGradient>
+    <linearGradient id="pwing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="pbeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="194" rx="60" ry="9" fill="rgba(0,0,0,.35)"/>
+  <!-- хвост-перо -->
+  <path d="M140 150 Q180 152 186 178 Q166 178 148 172 Z" fill="#ef4444"/>
+  <path d="M142 158 Q172 160 176 178 Q160 176 148 170 Z" fill="#f59e0b"/>
+  <!-- тело -->
+  <ellipse cx="96" cy="140" rx="52" ry="54" fill="url(#pbody)"/>
+  <ellipse cx="84" cy="152" rx="32" ry="36" fill="#fbbf24" opacity=".85"/>
+  <!-- крыло -->
+  <path d="M60 116 Q28 138 42 174 Q74 170 84 138 Q76 118 60 116 Z" fill="url(#pwing)"/>
+  <path d="M52 132 Q40 150 48 166" stroke="#1e3a8a" stroke-width="3" fill="none"/>
+  <!-- голова -->
+  <circle cx="110" cy="82" r="38" fill="url(#pbody)"/>
+  <!-- пятно у глаза -->
+  <path d="M84 78 Q80 92 90 100 Q96 90 94 78 Z" fill="#fff" opacity=".85"/>
+  <!-- хохолок -->
+  <path d="M104 46 Q100 30 90 24 Q102 28 106 40 Q110 26 118 22 Q114 34 116 46 Z" fill="#ef4444"/>
+  <!-- глаза -->
+  <circle cx="98" cy="78" r="10.5" fill="#fff"/><circle cx="100" cy="80" r="5.5" fill="#111827"/><circle cx="102" cy="77" r="2" fill="#fff"/>
+  <circle cx="130" cy="78" r="10.5" fill="#fff"/><circle cx="128" cy="80" r="5.5" fill="#111827"/><circle cx="130" cy="77" r="2" fill="#fff"/>
+  <!-- клюв загнутый -->
+  <path d="M86 88 Q58 90 44 106 Q62 104 82 104 Q96 100 86 88 Z" fill="url(#pbeak)"/>
+  <path d="M84 104 Q70 112 58 120 Q74 120 88 110 Q88 106 84 104 Z" fill="#92400e"/>
+  <!-- лапки -->
+  <path d="M84 192 v8 M84 200 l-8 4 M84 200 l8 4" stroke="#78716c" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 192 v8 M112 200 l-8 4 M112 200 l8 4" stroke="#78716c" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="82" cy="118" rx="16" ry="10" fill="#fff" opacity=".3"/>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="wrim" cx="42%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+    <radialGradient id="whub" cx="42%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#fff7ed"/><stop offset="100%" stop-color="#d97706"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="192" rx="62" ry="9" fill="rgba(0,0,0,.35)"/>
+  <!-- нога-подставка -->
+  <path d="M94 140 L106 140 L112 190 L88 190 Z" fill="#4b5563"/>
+  <ellipse cx="100" cy="190" rx="34" ry="8" fill="#374151"/>
+  <!-- колесо -->
+  <circle cx="100" cy="90" r="66" fill="url(#wrim)"/>
+  <circle cx="100" cy="90" r="58" fill="#1e1b4b"/>
+  <!-- сектора -->
+  <g>
+    <path d="M100 90 L100 34 A56 56 0 0 1 139.6 55.3 Z" fill="#ef4444"/>
+    <path d="M100 90 L139.6 55.3 A56 56 0 0 1 156 90 Z" fill="#f59e0b"/>
+    <path d="M100 90 L156 90 A56 56 0 0 1 139.6 124.7 Z" fill="#22c55e"/>
+    <path d="M100 90 L139.6 124.7 A56 56 0 0 1 100 146 Z" fill="#38bdf8"/>
+    <path d="M100 90 L100 146 A56 56 0 0 1 60.4 124.7 Z" fill="#8b5cf6"/>
+    <path d="M100 90 L60.4 124.7 A56 56 0 0 1 44 90 Z" fill="#ec4899"/>
+    <path d="M100 90 L44 90 A56 56 0 0 1 60.4 55.3 Z" fill="#14b8a6"/>
+    <path d="M100 90 L60.4 55.3 A56 56 0 0 1 100 34 Z" fill="#f97316"/>
+  </g>
+  <!-- лампочки по ободу -->
+  <g fill="#fde047">
+    <circle cx="100" cy="28" r="4"/><circle cx="144" cy="46" r="4"/><circle cx="156" cy="90" r="4"/>
+    <circle cx="144" cy="134" r="4"/><circle cx="100" cy="152" r="4"/><circle cx="56" cy="134" r="4"/>
+    <circle cx="44" cy="90" r="4"/><circle cx="56" cy="46" r="4"/>
+  </g>
+  <!-- буквы на секторах -->
+  <g fill="#fff" font-family="sans-serif" font-weight="900" font-size="15" text-anchor="middle">
+    <text x="120" y="62">А</text><text x="146" y="82">К</text><text x="146" y="112">М</text>
+    <text x="120" y="138">О</text><text x="80" y="138">Р</text><text x="54" y="112">Т</text>
+    <text x="54" y="82">У</text><text x="80" y="62">Ш</text>
+  </g>
+  <!-- ступица -->
+  <circle cx="100" cy="90" r="20" fill="url(#whub)"/>
+  <circle cx="100" cy="90" r="14" fill="#fbbf24"/>
+  <circle cx="96" cy="86" r="4" fill="#fff7ed"/>
+  <!-- стрелка -->
+  <path d="M100 14 L92 34 L100 30 L108 34 Z" fill="#ef4444"/>
+  <circle cx="100" cy="16" r="5" fill="#dc2626"/>
+</svg>

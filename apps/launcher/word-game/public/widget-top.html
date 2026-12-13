@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Виджет: топ стороны</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif}
+  html,body{background:transparent;height:100%;overflow:hidden}
+  #w{position:absolute;width:340px;height:160px;user-select:none;perspective:900px;opacity:0}
+  #w.show{opacity:1}
+  .card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,1.6,.4,1)}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;display:flex;align-items:center;gap:12px}
+  .back{transform:rotateY(180deg);flex-direction:column;justify-content:center;gap:8px}
+  .av{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#1e293b;flex:none}
+  .av.ph{display:flex;align-items:center;justify-content:center;font-size:30px}
+  .good .av{border:3px solid #22c55e;box-shadow:0 0 16px rgba(34,197,94,.55),0 4px 12px rgba(0,0,0,.5)}
+  .evil .av{border:3px solid #ef4444;box-shadow:0 0 16px rgba(239,68,68,.55),0 4px 12px rgba(0,0,0,.5)}
+  .txt{text-shadow:0 2px 6px #000,0 0 4px #000;min-width:0}
+  .nick{color:#fff;font-weight:900;font-size:19px;word-break:break-all}
+  .sub{font-size:12px;font-weight:800;margin-top:3px}
+  .good .sub{color:#86efac}.evil .sub{color:#fca5a5}
+  .gt{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-height:96px;overflow:hidden}
+  .gp{display:flex;align-items:center;gap:5px}
+  .gp img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+  .gp .e{font-size:27px}
+  .gp b{color:#fff;font-size:12px;text-shadow:0 2px 5px #000}
+  .gp i{color:#fbbf24;font-style:normal;font-size:12px;font-weight:900;text-shadow:0 2px 5px #000}
+  .bname{color:#e2e8f0;font-size:13px;font-weight:800;text-shadow:0 2px 5px #000}
+  /* въезд */
+  @keyframes in{from{opacity:0;transform:translateY(-40px) scale(.8)}to{opacity:1;transform:none}}
+  @keyframes out{to{opacity:0;transform:translateY(30px) scale(.85)}}
+  #w.show .card{animation:in .55s cubic-bezier(.2,1.4,.4,1)}
+  #w.hide .card{animation:out .4s forwards}
+  #grip{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;cursor:nwse-resize;border-radius:5px;
+    background:rgba(139,92,246,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;z-index:5}
+</style></head><body>
+<div id="w">
+  <div class="card" id="card">
+    <div class="face front" id="front"></div>
+    <div class="face back" id="back"></div>
+  </div>
+  <div id="grip">⤡</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),W=$("w"),card=$("card");
+const side=new URLSearchParams(location.search).get("side")==="evil"?"evil":"good";
+const SC=side==="evil"?"#fca5a5":"#86efac";
+const SIDE=side==="evil"?"🏴‍☠️ СТОРОНЫ ЗЛА":"✨ СТОРОНЫ ДОБРА";
+W.classList.add(side);
+
+const st=JSON.parse(localStorage.getItem("w_top_"+side)||"{}");
+W.style.left=(st.x??10)+"px";W.style.top=(st.y??10)+"px";W.style.width=(st.w??340)+"px";W.style.height=(st.h??160)+"px";
+const save=()=>localStorage.setItem("w_top_"+side,JSON.stringify({x:parseInt(W.style.left),y:parseInt(W.style.top),w:parseInt(W.style.width),h:parseInt(W.style.height)}));
+let drag=null;
+W.addEventListener("pointerdown",e=>{if(e.target.id==="grip")return;drag={x:e.clientX,y:e.clientY,l:parseInt(W.style.left),t:parseInt(W.style.top)};W.setPointerCapture(e.pointerId)});
+W.addEventListener("pointermove",e=>{if(!drag)return;W.style.left=drag.l+e.clientX-drag.x+"px";W.style.top=drag.t+e.clientY-drag.y+"px"});
+W.addEventListener("pointerup",()=>{if(drag){drag=null;save()}});
+$("grip").addEventListener("pointerdown",e=>{e.stopPropagation();const s={x:e.clientX,y:e.clientY,w:parseInt(W.style.width),h:parseInt(W.style.height)};
+  const mv=e2=>{W.style.width=Math.max(220,Math.min(700,s.w+e2.clientX-s.x))+"px";W.style.height=Math.max(110,Math.min(400,s.h+e2.clientY-s.y))+"px"};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);save()};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);e.preventDefault()});
+
+let stats={},feed=[],giftIcons={},idx=0;
+fetch("/api/gifts").then(r=>r.json()).then(j=>{for(const g of j.gifts||[])giftIcons[g.name.toLowerCase()+"|"+g.cost]=g.icon});
+fetch("/api/state").then(r=>r.json()).then(j=>{const s=j.state||j;stats=s.sideStats||{};feed=s.recentGifts||[]});
+const es=new EventSource("/events");
+es.addEventListener("giftFeed",e=>{const d=JSON.parse(e.data);stats=d.sideStats;feed.push(d.rec);if(feed.length>60)feed.shift()});
+
+const ava=u=>u?`<img class="av" src="${u}" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;av ph&quot;>🎁</div>'">`:`<div class="av ph">🎁</div>`;
+function top3(){return Object.entries(stats[side]||{}).sort((a,b)=>b[1].coins-a[1].coins||b[1].n-a[1].n).slice(0,3)}
+
+/* одна карточка: въезд → лицо (аватар+ник+«ТОП-N СТОРОНЫ …») → флип → серия → уход */
+function playOne(entry,rank,cb){
+  const [nick,s]=entry;
+  $("front").innerHTML=ava(s.avatar)+`<div class="txt"><div class="nick">${nick}</div>
+    <div class="sub">ТОП-${rank} ${SIDE}</div>
+    <div class="sub">${s.n}🎁 · ${s.coins}🪙</div></div>`;
+  const gifts={};for(const g of feed.filter(x=>x.nick===nick))gifts[g.giftName]=(gifts[g.giftName]||{icon:g.icon,n:0,c:0}),gifts[g.giftName].n+=g.count,gifts[g.giftName].c+=g.cost*g.count;
+  const series=Object.entries(gifts).sort((a,b)=>b[1].c-a[1].c).slice(0,9);
+  $("back").innerHTML=`<div class="bname">серия ${nick}</div><div class="gt">`+
+    (series.length?series.map(([n,g])=>{const ic=g.icon||giftIcons[n.toLowerCase()+"|"+(g.c/g.n||0)]||"";return `<div class="gp">${ic?`<img src="${ic}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=e>🎁</span>'">`:`<span class="e">🎁</span>`}<b>${n}</b><i>×${g.n}</i></div>`}).join(""):"<div class='bname'>…</div>")+"</div>";
+  card.classList.remove("flip");
+  W.classList.remove("hide");W.classList.add("show");
+  setTimeout(()=>card.classList.add("flip"),1700);          // показать серию
+  setTimeout(()=>{W.classList.remove("show");W.classList.add("hide")},4700);
+  setTimeout(()=>{W.classList.remove("hide");card.classList.remove("flip");cb&&cb()},5200);
+}
+/* карусель: ТОП-1 → серия → ТОП-2 → серия → ТОП-3 → серия → пауза → снова */
+function loop(){
+  const t=top3();
+  if(!t.length){setTimeout(loop,5000);return}
+  idx=idx%t.length;
+  playOne(t[idx],idx+1,()=>{idx++;setTimeout(loop,idx%t.length===0?6000:400)});
+}
+loop();
+</script></body></html>

@@ -70,6 +70,8 @@ pub struct AppState {
     pub efirtimer: Arc<crate::efirtimer::EfirTimer>,
     /// EFIR node-движок (архивная реализация) — виджеты/пульт на 127.0.0.1.
     pub efir_node: Arc<crate::efir_node::EfirNode>,
+    /// «Лавка слов» — node-игра угадывания слов (word_game.rs).
+    pub word_game: Arc<crate::word_game::WordGame>,
     /// Viewer queue (!join) — `queue_next` injects a `queue` event.
     pub queue: Arc<crate::queue::ViewerQueue>,
     /// Hype meter - sliding-window coins for /overlay/hype.
@@ -2544,6 +2546,76 @@ pub async fn efir_node_action(
     state.efir_node.post_action(action).await
 }
 
+// ---------------------------------------------------------------------------
+// Лавка слов (word-game node)
+// ---------------------------------------------------------------------------
+
+/// Статус + URL страниц игры для фронта. panel/remote мутируют движок —
+/// им нужен ?key= (server.js инжектит fetch-обёртку в HTML). Игра и
+/// виджеты read-only по SSE — ключа не требуют.
+#[tauri::command]
+pub async fn word_game_state(state: State<'_, AppState>) -> Result<Value, String> {
+    let port = state.word_game.port();
+    let snap = if port != 0 {
+        state.word_game.proxy_get("/api/state").await.ok()
+    } else {
+        None
+    };
+    let key = state.word_game.token();
+    let page = |name: &str| {
+        (port != 0).then(|| {
+            if name.starts_with("panel") || name.starts_with("remote") {
+                format!("http://127.0.0.1:{port}/{name}?key={key}")
+            } else {
+                format!("http://127.0.0.1:{port}/{name}")
+            }
+        })
+    };
+    let fail_streak = state
+        .word_game
+        .fail_streak
+        .load(std::sync::atomic::Ordering::Relaxed);
+    let last_error = state
+        .word_game
+        .last_error
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default();
+    Ok(json!({
+        "running": port != 0,
+        "port": port,
+        "failStreak": fail_streak,
+        "lastError": last_error,
+        "state": snap.and_then(|v| v["state"].clone().into()),
+        "urls": {
+            "game": page("game.html"),
+            "panel": page("panel.html"),
+            "remote": page("remote.html"),
+            "widgets": page("widgets.html"),
+            "leaders": page("leaders.html"),
+            "map": page("map.html"),
+        },
+    }))
+}
+
+/// Прокси действий пульта игры (next/pack/mode/hint/…).
+#[tauri::command]
+pub async fn word_game_action(
+    action: Value,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    state.word_game.post_action(action).await
+}
+
+/// GET-прокси api-путей игры (/api/state, /api/rating, /api/gifts…).
+#[tauri::command]
+pub async fn word_game_get(path: String, state: State<'_, AppState>) -> Result<Value, String> {
+    if !path.starts_with("/api/") {
+        return Err("only /api/* paths".into());
+    }
+    state.word_game.proxy_get(&path).await
+}
+
 /// GET-прокси произвольного api-пути движка (/api/config, /api/gifts…).
 #[tauri::command]
 pub async fn efir_node_get(path: String, state: State<'_, AppState>) -> Result<Value, String> {
@@ -2756,6 +2828,10 @@ pub async fn open_overlay_window(
         .unwrap_or_default();
     let label = format!("overlay-{}", page.replace('/', "-"));
     let mut url = format!("http://127.0.0.1:{port}/{page}?t={token}&w={wtoken}");
+    // Окно захвата идёт на стрим — весь служебный UI (шестерёнка
+    // настроек и т.п.) обязан быть скрыт. Настройка — через редактор
+    // в самом лаунчере или предпросмотр без clean.
+    url.push_str("&clean=1");
     if chroma {
         url.push_str("&bg=ff00ff");
     }

@@ -54,7 +54,8 @@
       "../public/gifts": "gifts",
       "../public/widgets": "widgets",
       "../public/games": "games",
-      "../efir-timer": "efir-timer"
+      "../efir-timer": "efir-timer",
+      "../word-game": "word-game"
     },
     "windows": {
       "webviewInstallMode": {

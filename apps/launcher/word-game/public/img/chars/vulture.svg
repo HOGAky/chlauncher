@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="vbody" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#8a6b52"/><stop offset="60%" stop-color="#5c4633"/><stop offset="100%" stop-color="#3a2c1e"/>
+    </radialGradient>
+    <radialGradient id="vhead" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#f4b8c4"/><stop offset="100%" stop-color="#c0707f"/>
+    </radialGradient>
+    <linearGradient id="vwing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d5844"/><stop offset="100%" stop-color="#40311f"/>
+    </linearGradient>
+    <linearGradient id="vbeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8dcc8"/><stop offset="100%" stop-color="#a3937a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="194" rx="60" ry="9" fill="rgba(0,0,0,.4)"/>
+  <!-- хвост -->
+  <path d="M142 148 L178 162 L150 178 Z" fill="url(#vwing)"/>
+  <!-- тело -->
+  <ellipse cx="96" cy="142" rx="54" ry="52" fill="url(#vbody)"/>
+  <!-- крыло -->
+  <path d="M58 116 Q28 138 42 174 Q74 170 84 138 Q76 118 58 116 Z" fill="url(#vwing)"/>
+  <path d="M52 132 Q40 150 48 166" stroke="#40311f" stroke-width="3" fill="none"/>
+  <!-- воротник-манишка -->
+  <path d="M78 108 Q98 96 120 108 Q116 122 98 124 Q82 122 78 108 Z" fill="#e8e2d5"/>
+  <path d="M82 108 Q98 100 116 108" stroke="#c9c2b0" stroke-width="3" fill="none"/>
+  <!-- лысая шея+голова -->
+  <rect x="96" y="88" width="10" height="24" fill="url(#vhead)"/>
+  <circle cx="108" cy="76" r="30" fill="url(#vhead)"/>
+  <!-- складки на голове -->
+  <path d="M96 60 Q108 56 120 60" stroke="#a05060" stroke-width="2.5" fill="none"/>
+  <path d="M98 68 Q108 65 118 68" stroke="#a05060" stroke-width="2" fill="none"/>
+  <!-- глаза злые -->
+  <circle cx="96" cy="76" r="9.5" fill="#fff"/><circle cx="98" cy="78" r="4.5" fill="#1f2937"/><circle cx="99.5" cy="76" r="1.6" fill="#fff"/>
+  <circle cx="122" cy="76" r="9.5" fill="#fff"/><circle cx="120" cy="78" r="4.5" fill="#1f2937"/><circle cx="121.5" cy="76" r="1.6" fill="#fff"/>
+  <path d="M86 64 L106 70" stroke="#3a2c1e" stroke-width="4" stroke-linecap="round"/>
+  <path d="M130 64 L112 70" stroke="#3a2c1e" stroke-width="4" stroke-linecap="round"/>
+  <!-- клюв крюком -->
+  <path d="M80 84 Q58 90 46 104 Q64 102 80 100 Q90 96 80 84 Z" fill="url(#vbeak)"/>
+  <path d="M80 100 Q72 108 60 114 Q74 114 86 104 Z" fill="#8f8069"/>
+  <!-- лапки -->
+  <path d="M84 192 v8 M84 200 l-9 4 M84 200 l9 4" stroke="#c0707f" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 192 v8 M112 200 l-9 4 M112 200 l9 4" stroke="#c0707f" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ПУЛЬТ — ЛАВКА СЛОВ</title>
+<style>
+  :root{--surface:#17112c;--text:#f5f3ff;--primary:#8b5cf6;--secondary:#c4b5fd;
+    --font:"Montserrat",system-ui,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--surface);color:var(--text);font-family:var(--font);padding:14px;min-height:100vh}
+  h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:16px 0 8px}
+  #word{font-size:34px;font-weight:900;text-align:center;letter-spacing:.14em;
+    color:var(--secondary);text-shadow:0 0 18px var(--primary);margin-bottom:4px;
+    font-variant-numeric:tabular-nums;min-height:44px}
+  #meta{text-align:center;font-size:14px;opacity:.7;margin-bottom:6px}
+  #pirate{text-align:center;font-size:14px;font-weight:800;color:#fca5a5;min-height:20px;margin-bottom:4px}
+  .grid{display:grid;gap:6px}
+  .alpha{grid-template-columns:repeat(8,1fr)}
+  .two{grid-template-columns:1fr 1fr}
+  button{border:0;border-radius:9px;padding:10px 6px;font-family:var(--font);font-weight:800;
+    font-size:14px;color:#fff;cursor:pointer;transition:transform .1s,filter .15s;
+    text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  button:hover{filter:brightness(1.25)}button:active{transform:scale(.94)}
+  button:disabled{opacity:.25;cursor:default;transform:none}
+  .grey{background:#3b3454}
+  .ab{background:#463a75;font-size:16px;padding:9px 0}
+  .ab.off{background:#2a2344;text-decoration:line-through;opacity:.4}
+  .charbtn{display:flex;align-items:center;gap:8px;padding:9px 10px;font-size:13px;text-align:left}
+  .charbtn .ci{font-size:22px}
+  .charbtn .cn{flex:1}
+  .charbtn .cg{font-size:11px;opacity:.6;font-weight:600}
+  input.nick,input.guess{width:100%;background:#241d40;border:1px solid #443a6e;border-radius:8px;
+    padding:8px 10px;color:var(--text);font-family:var(--font);margin-bottom:8px}
+  #log{margin-top:14px;font-size:12px;opacity:.75;max-height:170px;overflow-y:auto;
+    background:rgba(0,0,0,.25);border-radius:8px;padding:8px}
+  #log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  #ttk{position:fixed;top:8px;right:10px;font-size:12px;font-weight:800}
+  #ttk.on{color:#4ade80}#ttk.off{color:#f87171}
+  #snd{margin-top:8px;font-size:12px;opacity:.7}
+  .packs{display:flex;flex-wrap:wrap;gap:6px}
+  .packs button{flex:1;min-width:110px}
+</style>
+</head>
+<body>
+<div id="ttk" class="off">TikTok: ?</div>
+<div id="word">—</div>
+<div id="meta">—</div>
+<div id="pirate"></div>
+<input class="nick" id="nick" placeholder="ник для тестов" value="тест">
+
+<h2>Слово (угадать целиком)</h2>
+<div style="display:flex;gap:8px;margin-bottom:8px">
+  <input class="guess" id="guessIn" placeholder="!слово ... или буква">
+  <button class="grey" style="padding:8px 18px" onclick="sendGuess()">→</button>
+</div>
+
+<h2>Подсказки <span id="hintbal" style="color:#4ade80">💡 x 0</span>
+  <span id="savebal" style="color:#60a5fa">🧚 x 0</span></h2>
+<div class="grid two">
+  <button class="grey" style="background:#166534" onclick="act('hint_use')">💡 Использовать подсказку</button>
+  <button class="grey" onclick="act('hint_grant',{count:1})">+1 на баланс (тест)</button>
+</div>
+<div style="display:flex;gap:8px;margin-top:8px">
+  <input class="guess" id="donateIn" placeholder="сумма доната ₽" type="number" style="margin-bottom:0">
+  <button class="grey" style="padding:8px 14px" onclick="act('donate',{amount:+$('donateIn').value||0})">донат→подсказки</button>
+</div>
+
+<h2>Меню игры</h2>
+<div class="grid two">
+  <button class="grey" style="background:#2d6a3f" onclick="act('menu')">🏠 Меню на экране (выбор игры)</button>
+  <button class="grey" onclick="window.open('/game.html','_blank')">🖥 Игра (окно для OBS)</button>
+  <button class="grey" onclick="window.open('/leaders.html','_blank')">🏆 Рейтинг</button>
+  <button class="grey" onclick="window.open('/map.html','_blank')">🗺 Карта</button>
+  <button class="grey" onclick="window.open('/remote.html','_blank')">🎮 Пульт</button>
+  <button class="grey" onclick="window.open('/panel.html','_blank')">⚙️ Панель</button>
+</div>
+
+<h2>Открыть букву вручную</h2>
+<div class="grid alpha" id="alpha"></div>
+
+<h2>Персонажи</h2>
+<div class="grid two" id="chars"></div>
+
+<h2>Уровни</h2>
+<div class="grid two">
+  <button class="grey" onclick="act('prev')">◀ Пред. слово</button>
+  <button class="grey" onclick="act('next')">След. слово ▶</button>
+</div>
+<div class="packs" id="packs" style="margin-top:8px"></div>
+
+<h2>Прочее</h2>
+<div class="grid two">
+  <button class="grey" onclick="act('pirate',{count:1})">🏴‍☠️ Пират (атака)</button>
+  <button class="grey" onclick="act('save')">🧚 Сейв / в запас</button>
+  <button class="grey" style="background:#7c2d12" onclick="act('change_word')">🔀 Сменить слово</button>
+  <button class="grey" onclick="act('reset_points')">Сброс очков</button>
+  <button class="grey" onclick="testGift()">Тест-подарок</button>
+</div>
+
+<div id="snd">звук: —</div>
+<div id="log"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ABC="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
+let cfg=null,curLetters=[];
+const act=(type,extra={})=>fetch("/api/action",{method:"POST",
+  headers:{"content-type":"application/json"},
+  body:JSON.stringify({type,nick:$("nick").value||"тест",...extra})});
+const testGift=()=>act("gift",{gift:{gift_id:"5655",ids:["5655"],name:"Rose",cost:1,count:1,nickname:$("nick").value||"тест"}});
+const sendGuess=()=>{const v=$("guessIn").value.trim();if(!v)return;
+  act("chat",{text:v});$("guessIn").value="";};
+
+const ACT_NAMES={none:"нет действия",reveal_random:"открыть букву",hint:"подсказка",hide_random:"атака пирата",save:"сейв",
+  reveal_half:"открыть полслова",roulette_letter:"рулетка буквы",reveal_word:"открыть всё слово",curse:"спрятать подсказку",
+  grant_hint:"+подсказка на баланс",grant_save:"+сейв в запас",change_word:"сменить слово"};
+// все персонажи из панели; кнопка запускает то действие, которое назначено персонажу сейчас
+function buildChars(){
+  $("chars").innerHTML=(cfg.characters||[]).map(c=>{
+    const off=c.enabled===false,g=c.gift&&(c.gift.name||c.gift.gift_id);
+    return `<button class="grey charbtn" style="background:${(c.color||"#3b3454")}33;border:1.5px solid ${c.color||"#443a6e"};${off?"opacity:.45":""}" onclick="act('action',{charId:'${c.id}'})">
+      <span class="ci">${c.icon}</span>
+      <span class="cn">${c.name}<div class="cg">▶ ${ACT_NAMES[c.action]||c.action}${c.param>1?" ×"+c.param:""}</div>
+        <div class="cg">${off?"выключен":g?"🎁 "+g:"без подарка"}</div></span></button>`;
+  }).join("");
+  $("packs").innerHTML=(cfg.packs||[]).map((p,i)=>
+    `<button class="grey" onclick="act('pack',{index:${i}})">${p.icon||""} ${p.name}</button>`).join("");
+  $("alpha").innerHTML=ABC.map(l=>`<button class="ab" id="ab_${l}" onclick="act('letter',{letter:'${l}'})">${l}</button>`).join("");
+}
+
+function renderState(s){
+  $("word").textContent=s.letters.map(l=>l.revealed?l.ch:"_").join(" ");
+  $("meta").textContent=`${s.pack.icon||""} ${s.pack.theme||""} — ур. ${s.mode==="category"?(s.packLevel+"/"+s.wordsInPack):(s.level+"/"+s.totalLevels)}`+
+    (s.solved?" • ✅ угадано":"");
+  // алфавит: гасим открытые
+  const opened=new Set(s.letters.filter(l=>l.revealed&&l.ch).map(l=>l.ch));
+  ABC.forEach(l=>{const b=$("ab_"+l);if(b)b.className="ab"+(opened.has(l)?" off":"")});
+  $("pirate").textContent=s.pirate.active
+    ?`🏴‍☠️ РУИНА! пират крадёт букву через ${s.pirate.timeLeft}с (${s.pirate.user})`+
+      (s.pirate.queue?` +${s.pirate.queue} в очереди`:""):"";
+  $("hintbal").textContent="💡 x "+(s.hintBalance||0);
+  $("savebal").textContent="🧚 x "+(s.saveBalance||0);
+}
+
+/* ---------- звуки ---------- */
+let audio=null;
+function playSound(s){
+  if(!s)return;
+  let src=s.file?"/sounds/"+s.file:(s.id?"/sounds/"+s.id:(s.localPath?"/sounds/"+s.localPath.split(/[\\/]/).pop():null));
+  if(!src)return;
+  if(audio){try{audio.pause()}catch{}}
+  audio=new Audio(src);audio.volume=(s.soundVolume??s.volume??1)*(cfg?.volume||1);
+  audio.play().then(()=>{$("snd").textContent="звук: "+(s.title||src.split("/").pop())})
+    .catch(()=>{$("snd").textContent="звук: не удалось проиграть "+src.split("/").pop()});
+}
+
+/* ---------- SSE ---------- */
+const es=new EventSource("/events");
+es.addEventListener("state",e=>renderState(JSON.parse(e.data)));
+es.addEventListener("sound",e=>playSound(JSON.parse(e.data)));
+es.addEventListener("say",e=>{const d=JSON.parse(e.data);addLog(`${d.name}: ${d.text}`)});
+es.addEventListener("alert",e=>{const d=JSON.parse(e.data);
+  addLog(`${d.nickname}: ${d.charName||d.giftName} — ${d.result||""}`)});
+const addLog=(msg)=>{const d=document.createElement("div");d.textContent="• "+msg;
+  $("log").prepend(d);while($("log").children.length>60)$("log").lastChild.remove();};
+es.addEventListener("log",e=>addLog(JSON.parse(e.data).msg));
+es.addEventListener("ttk",e=>{const d=JSON.parse(e.data);
+  $("ttk").className=d.on?"on":"off";$("ttk").textContent="TikTok: "+(d.on?"онлайн":"оффлайн");});
+es.addEventListener("config",()=>fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;buildChars()}));
+fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;buildChars()});
+</script>
+</body>
+</html>

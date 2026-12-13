@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="sgbody" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#e8eef5"/><stop offset="100%" stop-color="#aebdd0"/>
+    </radialGradient>
+    <linearGradient id="sgwing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cdd9e8"/><stop offset="100%" stop-color="#8fa3bd"/>
+    </linearGradient>
+    <linearGradient id="sgbeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdba3b"/><stop offset="100%" stop-color="#ea8c1e"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="194" rx="60" ry="9" fill="rgba(0,0,0,.3)"/>
+  <!-- хвост -->
+  <path d="M142 148 L178 160 L150 176 Z" fill="url(#sgwing)"/>
+  <!-- тело -->
+  <ellipse cx="96" cy="140" rx="54" ry="54" fill="url(#sgbody)"/>
+  <ellipse cx="84" cy="152" rx="34" ry="36" fill="#fff" opacity=".8"/>
+  <!-- крыло -->
+  <path d="M60 116 Q30 138 44 172 Q74 168 84 138 Q76 118 60 116 Z" fill="url(#sgwing)"/>
+  <path d="M54 130 Q42 148 50 164" stroke="#8fa3bd" stroke-width="3" fill="none"/>
+  <path d="M44 150 Q38 160 46 170" stroke="#6b7f9a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- голова -->
+  <circle cx="110" cy="82" r="38" fill="url(#sgbody)"/>
+  <path d="M96 50 Q104 40 118 44 Q106 46 102 54 Z" fill="#cdd9e8"/>
+  <!-- глаза -->
+  <circle cx="96" cy="78" r="10.5" fill="#fff"/><circle cx="98" cy="80" r="5.5" fill="#1f2937"/><circle cx="100" cy="77" r="2" fill="#fff"/>
+  <circle cx="128" cy="78" r="10.5" fill="#fff"/><circle cx="126" cy="80" r="5.5" fill="#1f2937"/><circle cx="128" cy="77" r="2" fill="#fff"/>
+  <!-- клюв -->
+  <path d="M84 92 Q60 98 42 108 Q60 108 84 106 Q82 98 84 92 Z" fill="url(#sgbeak)"/>
+  <path d="M84 106 Q66 110 54 117 Q70 118 88 112 Z" fill="#d97706"/>
+  <!-- лапки -->
+  <path d="M84 192 v8 M84 200 l-8 4 M84 200 l8 4" stroke="#ea8c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 192 v8 M112 200 l-8 4 M112 200 l8 4" stroke="#ea8c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- блик -->
+  <ellipse cx="82" cy="118" rx="16" ry="10" fill="#fff" opacity=".5"/>
+</svg>

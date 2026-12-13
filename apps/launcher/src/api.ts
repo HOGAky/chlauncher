@@ -883,6 +883,22 @@ export const efirNodeState = () => cmd<EfirNodeState>('efir_node_state');
 export const efirNodeAction = (action: Record<string, unknown>) =>
   cmd<void>('efir_node_action', { action });
 
+// --- Лавка слов: word-game node (word_game.rs) -------------------------------
+export interface WordGameState {
+  running: boolean;
+  port: number;
+  failStreak?: number;
+  lastError?: string;
+  state: null | Record<string, unknown>;
+  urls: {
+    game: string | null; panel: string | null; remote: string | null;
+    widgets: string | null; leaders: string | null; map: string | null;
+  };
+}
+export const wordGameState = () => cmd<WordGameState>('word_game_state');
+export const wordGameAction = (action: Record<string, unknown>) =>
+  cmd<void>('word_game_action', { action });
+
 // --- EFIR stream timer (efirtimer.rs) -----------------------------------------
 export const efirtimerStatus = () =>
   cmd<import('./types').EfirTimerStatus>('efirtimer_status');

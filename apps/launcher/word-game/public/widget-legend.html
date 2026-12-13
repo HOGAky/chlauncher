@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Виджет: легенда подарков</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif}
+  html,body{background:transparent;height:100%;overflow:hidden}
+  #w{position:absolute;inset:0;display:flex;gap:12px;padding:14px;user-select:none}
+  .col{flex:1;display:flex;flex-direction:column;min-width:0}
+  h2{text-align:center;font-size:26px;letter-spacing:2px;margin-bottom:10px;
+    text-shadow:0 2px 10px #000,0 0 20px rgba(0,0,0,.6)}
+  .good h2{color:#86efac}.evil h2{color:#fca5a5}
+  .grid{flex:1;display:grid;gap:10px;align-content:start;
+    grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .cell{border-radius:16px;padding:12px 8px 10px;text-align:center;backdrop-filter:blur(3px)}
+  .good .cell{background:rgba(10,40,22,.75);border:2px solid rgba(34,197,94,.75)}
+  .evil .cell{background:rgba(44,10,14,.75);border:2px solid rgba(239,68,68,.75)}
+  .gimg{width:86px;height:86px;object-fit:contain;margin:0 auto;display:block;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+  .gimg.emo{font-size:72px;line-height:86px}
+  .gname{color:#fff;font-weight:900;font-size:15px;margin-top:6px;text-shadow:0 2px 4px #000}
+  .gcost{color:#fbbf24;font-weight:800;font-size:13px;margin-top:1px}
+  .act{margin-top:7px;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:4px 6px}
+  .good .act{background:rgba(34,197,94,.28)}
+  .evil .act{background:rgba(239,68,68,.30)}
+  .act small{display:block;font-weight:500;opacity:.85;font-size:11px}
+  .empty{text-align:center;opacity:.6;padding:30px 0;font-weight:700}
+</style></head><body>
+<div id="w">
+  <div class="col good"><h2>✨ СТОРОНА ДОБРА</h2><div class="grid" id="good"></div></div>
+  <div class="col evil"><h2>🏴‍☠️ СТОРОНА ЗЛА</h2><div class="grid" id="evil"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ACT_LABEL={reveal_random:"открывает случайную букву",hint:"подсказка-загадка",save:"сейв от поражения",
+  hide_random:"крадёт открытую букву",reveal_half:"открывает половину слова",roulette_letter:"рулетка букв",
+  reveal_word:"открывает всё слово",curse:"прячет подсказку",grant_hint:"даёт подсказки",grant_save:"даёт сейвы",
+  change_word:"стирает слово",none:"просто поддержка"};
+let giftIcons={};
+fetch("/api/gifts").then(r=>r.json()).then(j=>{for(const g of j.gifts||[])giftIcons[g.name.toLowerCase()+"|"+g.cost]=g.icon;render()});
+setInterval(render,10000);
+function cell(a){
+  const ic=a.gift.icon||giftIcons[(a.gift.name||"").toLowerCase()+"|"+a.gift.cost]||"";
+  const im=ic?`<img class="gimg" src="${ic}" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;gimg emo&quot;>🎁</div>'">`:`<div class="gimg emo">🎁</div>`;
+  return `<div class="cell">${im}<div class="gname">${a.gift.name||"?"}</div>
+    <div class="gcost">${a.gift.cost||""} 🪙</div>
+    <div class="act">${a.charIcon||""} ${ACT_LABEL[a.action]||a.action}</div></div>`;
+}
+function render(){fetch("/api/state").then(r=>r.json()).then(j=>{
+  const ga=(j.state&&j.state.giftActions)||j.giftActions||[];
+  const g=ga.filter(a=>!a.evil),e=ga.filter(a=>a.evil);
+  $("good").innerHTML=g.length?g.map(cell).join(""):"<div class='empty'>нет привязок</div>";
+  $("evil").innerHTML=e.length?e.map(cell).join(""):"<div class='empty'>нет привязок</div>";
+})}
+render();
+</script></body></html>

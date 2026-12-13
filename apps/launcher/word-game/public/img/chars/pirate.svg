@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="pskin" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#f5c99a"/><stop offset="100%" stop-color="#c98a52"/>
+    </radialGradient>
+    <linearGradient id="phat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2d2d3d"/><stop offset="100%" stop-color="#0f0f18"/>
+    </linearGradient>
+    <linearGradient id="pband" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="pcoat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#374151"/><stop offset="100%" stop-color="#1f2937"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="196" rx="70" ry="10" fill="rgba(0,0,0,.4)"/>
+  <!-- крюк -->
+  <path d="M154 160 Q172 150 168 132 Q160 122 152 132 Q160 134 158 144 Q158 154 150 156" 
+    stroke="#d1d5db" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <rect x="144" y="152" width="14" height="20" rx="5" fill="#6b7280"/>
+  <!-- тело-плащ -->
+  <path d="M48 200 Q54 138 100 136 Q146 138 152 200 Z" fill="url(#pcoat)"/>
+  <path d="M60 152 L100 136 L140 152 L132 168 L100 156 L68 168 Z" fill="#7f1d1d"/>
+  <rect x="60" y="182" width="80" height="10" fill="#4b2e12"/>
+  <rect x="92" y="180" width="16" height="14" rx="3" fill="#fbbf24"/>
+  <!-- голова -->
+  <circle cx="100" cy="100" r="42" fill="url(#pskin)"/>
+  <!-- борода бакены -->
+  <path d="M64 108 Q62 140 78 152 Q70 128 74 110 Z" fill="#3d2a1a"/>
+  <path d="M136 108 Q138 140 122 152 Q130 128 126 110 Z" fill="#3d2a1a"/>
+  <path d="M78 130 Q100 144 122 130 Q118 154 100 158 Q82 154 78 130 Z" fill="#3d2a1a"/>
+  <!-- бородка-подбородок -->
+  <path d="M90 146 Q100 158 110 146 Q108 162 100 164 Q92 162 90 146 Z" fill="#3d2a1a"/>
+  <!-- шрам -->
+  <path d="M122 88 L134 104 M122 96 L130 108" stroke="#a05a2c" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- повязка -->
+  <path d="M58 92 Q100 76 142 92" stroke="#1f2937" stroke-width="7" fill="none"/>
+  <ellipse cx="118" cy="98" rx="15" ry="13" fill="#1f2937"/>
+  <path d="M60 90 L80 98" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+  <!-- здоровый глаз -->
+  <ellipse cx="82" cy="96" rx="9" ry="10" fill="#fff"/><circle cx="83" cy="98" r="5" fill="#1e3a8a"/><circle cx="85" cy="95" r="1.8" fill="#fff"/>
+  <path d="M70 78 Q82 72 94 78" stroke="#3d2a1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- золотая серьга -->
+  <circle cx="142" cy="112" r="7" fill="none" stroke="#fbbf24" stroke-width="4"/>
+  <!-- нос -->
+  <ellipse cx="100" cy="112" rx="7" ry="7" fill="#d99b6c"/>
+  <!-- золотой зуб/усмешка -->
+  <path d="M84 124 Q100 134 116 124" stroke="#3d2a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect x="102" y="126" width="7" height="6" rx="1" fill="#fbbf24"/>
+  <!-- треуголка -->
+  <path d="M48 74 Q46 30 100 34 Q154 30 152 74 Q126 56 100 56 Q74 56 48 74 Z" fill="url(#phat)"/>
+  <path d="M48 74 Q74 56 100 56 Q126 56 152 74" stroke="#fbbf24" stroke-width="4" fill="none"/>
+  <!-- череп на шляпе -->
+  <circle cx="100" cy="48" r="11" fill="#e5e7eb"/>
+  <circle cx="96" cy="46" r="3" fill="#1f2937"/><circle cx="104" cy="46" r="3" fill="#1f2937"/>
+  <path d="M96 54 h8" stroke="#1f2937" stroke-width="2"/>
+  <!-- бандана под шляпой -->
+  <path d="M56 74 Q100 60 144 74 L144 66 Q100 52 56 66 Z" fill="url(#pband)"/>
+  <path d="M142 66 Q154 76 148 90 Q146 78 138 72 Z" fill="url(#pband)"/>
+</svg>

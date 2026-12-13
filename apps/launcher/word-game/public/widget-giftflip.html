@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Виджет: флип подарков</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif}
+  html,body{background:transparent;height:100%;overflow:hidden}
+  #w{position:absolute;width:320px;height:130px;user-select:none;perspective:900px}
+  .card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,1.6,.4,1)}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;display:flex;align-items:center;gap:12px}
+  .back{transform:rotateY(180deg);flex-direction:column;justify-content:center;gap:8px}
+  .av{width:74px;height:74px;border-radius:50%;object-fit:cover;border:3px solid #fbbf24;background:#1e293b;
+    box-shadow:0 0 16px rgba(251,191,36,.55),0 4px 14px rgba(0,0,0,.5)}
+  .av.ph{display:flex;align-items:center;justify-content:center;font-size:38px}
+  .txt{text-shadow:0 2px 6px #000,0 0 4px #000}
+  .nick{color:#fff;font-weight:900;font-size:19px;word-break:break-all}
+  .sub{font-size:14px;font-weight:800;margin-top:3px}
+  .gimg{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+  .gt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-height:90px;overflow:hidden}
+  .gp{display:flex;align-items:center;gap:5px}
+  .gp img{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+  .gp .e{font-size:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+  .gp b{color:#fff;font-size:14px;text-shadow:0 2px 5px #000}
+  .gp i{color:#fbbf24;font-style:normal;font-size:13px;font-weight:900;text-shadow:0 2px 5px #000}
+  .bname{color:#e2e8f0;font-size:13px;font-weight:800;text-shadow:0 2px 5px #000}
+  .show{animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .hide{animation:away .4s ease-in both}
+  @keyframes away{to{transform:scale(.4) translateY(-30px);opacity:0}}
+  #grip{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;cursor:nwse-resize;border-radius:5px;
+    background:rgba(139,92,246,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;z-index:5}
+  #gear{position:absolute;left:-8px;top:-8px;width:22px;height:22px;cursor:pointer;border-radius:6px;z-index:6;
+    background:rgba(30,26,54,.9);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:13px}
+  #cfg{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:6;background:rgba(20,16,40,.95);border:1px solid rgba(139,92,246,.6);
+    border-radius:10px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+  #cfg input{width:52px;background:#241d40;border:1px solid #443a6e;border-radius:6px;color:#fff;padding:3px 6px;font-size:12px}
+</style></head><body>
+<div id="w">
+  <div class="card" id="card">
+    <div class="face front" id="front"></div>
+    <div class="face back" id="back"></div>
+  </div>
+  <div id="grip">⤡</div>
+  <div id="gear" title="настройки">⚙</div>
+  <div id="cfg">появляется каждые <input id="ival" type="number" min="3" max="600"> сек (0=только по подарку)
+    <br>длительность <input id="dur" type="number" min="3" max="60"> сек</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),W=$("w");
+const st=JSON.parse(localStorage.getItem("w_flip")||"{}");
+W.style.left=(st.x??10)+"px";W.style.top=(st.y??10)+"px";W.style.width=(st.w??320)+"px";W.style.height=(st.h??130)+"px";
+const save=()=>localStorage.setItem("w_flip",JSON.stringify({x:parseInt(W.style.left),y:parseInt(W.style.top),w:parseInt(W.style.width),h:parseInt(W.style.height)}));
+let drag=null;
+W.addEventListener("pointerdown",e=>{if(e.target.id==="grip")return;drag={x:e.clientX,y:e.clientY,l:parseInt(W.style.left),t:parseInt(W.style.top)};W.setPointerCapture(e.pointerId)});
+W.addEventListener("pointermove",e=>{if(!drag)return;W.style.left=drag.l+e.clientX-drag.x+"px";W.style.top=drag.t+e.clientY-drag.y+"px"});
+W.addEventListener("pointerup",()=>{if(drag){drag=null;save()}});
+$("grip").addEventListener("pointerdown",e=>{e.stopPropagation();const s={x:e.clientX,y:e.clientY,w:parseInt(W.style.width),h:parseInt(W.style.height)};
+  const mv=e2=>{W.style.width=Math.max(200,Math.min(700,s.w+e2.clientX-s.x))+"px";W.style.height=Math.max(90,Math.min(400,s.h+e2.clientY-s.y))+"px"};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);save()};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);e.preventDefault()});
+
+/* настройки: интервал появления и длительность показа — хранятся в localStorage */
+const cfg2=JSON.parse(localStorage.getItem("w_flip_cfg")||"{}");
+$("ival").value=cfg2.ival??15;$("dur").value=cfg2.dur??7;
+$("gear").onclick=e=>{e.stopPropagation();$("cfg").style.display=$("cfg").style.display==="block"?"none":"block"};
+const saveCfg=()=>{localStorage.setItem("w_flip_cfg",JSON.stringify({ival:+$("ival").value||0,dur:+$("dur").value||7}));armIdle()};
+$("ival").onchange=saveCfg;$("dur").onchange=saveCfg;
+
+let feed=[],queue=[],busy=false,giftIcons={};
+fetch("/api/gifts").then(r=>r.json()).then(j=>{for(const g of j.gifts||[])giftIcons[g.name.toLowerCase()+"|"+g.cost]=g.icon});
+const gicon=g=>g.icon||giftIcons[(g.giftName||"").toLowerCase()+"|"+g.cost]||"";
+fetch("/api/state").then(r=>r.json()).then(j=>{feed=(j.state||j).recentGifts||[]});
+const es=new EventSource("/events");
+es.addEventListener("giftFeed",e=>{const d=JSON.parse(e.data);feed.push(d.rec);if(feed.length>60)feed.shift();queue.push(d.rec);pump()});
+
+/* автопоказ: каждые N секунд флипает последнего дарителя */
+let idleT=null;
+function armIdle(){clearInterval(idleT);const iv=+$("ival").value||0;if(iv>0)idleT=setInterval(()=>{
+  if(!busy&&feed.length)queue.push(feed[feed.length-1]);pump()},iv*1000)}
+armIdle();
+
+function pump(){
+  if(busy||!queue.length)return;busy=true;
+  const r=queue.shift();
+  const gifts={};
+  for(const g of feed.filter(x=>x.nick===r.nick))gifts[g.giftName]=(gifts[g.giftName]||{icon:g.icon,n:0,c:0}),gifts[g.giftName].n+=g.count,gifts[g.giftName].c+=g.cost*g.count;
+  const series=Object.entries(gifts).sort((a,b)=>b[1].c-a[1].c).slice(0,8);
+  const sideCol=r.side==="evil"?"#ef4444":"#22c55e";
+  const fi=gicon(r);
+  const ava=r.avatar?`<img class="av" src="${r.avatar}" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=av ph>🎁</div>'">`:`<div class="av ph">🎁</div>`;
+  $("front").innerHTML=ava+
+    `<div class="txt"><div class="nick">${r.nick}</div>
+     <div class="sub" style="color:${sideCol}">${r.count}× ${r.giftName||"подарок"}</div>
+     <div class="sub" style="color:${sideCol};font-size:11px">${r.side==="evil"?"🏴‍☠️ СТОРОНА ЗЛА":"✨ СТОРОНА ДОБРА"}</div></div>`+
+    (fi?`<img class="gimg" src="${fi}" referrerpolicy="no-referrer" onerror="this.remove()">`:"");
+  $("back").innerHTML=`<div class="bname">серия ${r.nick} — ${r.side==="evil"?"🏴‍☠️ ЗЛО":"✨ ДОБРО"}</div><div class="gt">`+
+    series.map(([n,g])=>{const ic=g.icon||giftIcons[n.toLowerCase()+"|"+(g.n?g.c/g.n:0)]||g.icon;return `<div class="gp">${ic?`<img src="${ic}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=e>🎁</span>'">`:`<span class="e">🎁</span>`}<b>${n}</b><i>×${g.n}</i></div>`}).join("")+"</div>";
+  const card=$("card"),w=$("w"),dur=Math.max(3,+$("dur").value||7)*1000;
+  card.classList.remove("flip");w.classList.remove("hide");w.classList.add("show");
+  setTimeout(()=>card.classList.add("flip"),1600);
+  setTimeout(()=>{w.classList.remove("show");w.classList.add("hide")},dur);
+  setTimeout(()=>{busy=false;pump()},dur+600);
+}
+</script></body></html>

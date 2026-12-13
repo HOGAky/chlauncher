@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="pgbody" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#3b4a6b"/><stop offset="60%" stop-color="#1f2a44"/><stop offset="100%" stop-color="#0d1526"/>
+    </radialGradient>
+    <radialGradient id="pgbelly" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#d5e4f0"/>
+    </radialGradient>
+    <linearGradient id="pgbeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ea8c1e"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="100" cy="194" rx="62" ry="9" fill="rgba(0,0,0,.35)"/>
+  <!-- лапы -->
+  <path d="M72 186 Q60 194 66 200 L86 200 Q88 192 82 186 Z" fill="#ea8c1e"/>
+  <path d="M118 186 Q112 192 114 200 L134 200 Q140 194 128 186 Z" fill="#ea8c1e"/>
+  <!-- тело -->
+  <ellipse cx="100" cy="126" rx="56" ry="68" fill="url(#pgbody)"/>
+  <ellipse cx="100" cy="140" rx="38" ry="50" fill="url(#pgbelly)"/>
+  <!-- крылья-ласты -->
+  <path d="M50 110 Q32 134 44 168 Q58 158 58 130 Q54 114 50 110 Z" fill="#1f2a44"/>
+  <path d="M150 110 Q168 134 156 168 Q142 158 142 130 Q146 114 150 110 Z" fill="#1f2a44"/>
+  <!-- голова -->
+  <circle cx="100" cy="76" r="40" fill="url(#pgbody)"/>
+  <path d="M70 84 Q74 104 100 108 Q126 104 130 84 Q118 96 100 96 Q82 96 70 84 Z" fill="url(#pgbelly)" opacity=".95"/>
+  <!-- глаза -->
+  <circle cx="84" cy="72" r="10.5" fill="#fff"/><circle cx="86" cy="74" r="5.5" fill="#0f172a"/><circle cx="88" cy="71" r="2" fill="#fff"/>
+  <circle cx="116" cy="72" r="10.5" fill="#fff"/><circle cx="114" cy="74" r="5.5" fill="#0f172a"/><circle cx="116" cy="71" r="2" fill="#fff"/>
+  <!-- клюв -->
+  <path d="M92 84 Q100 78 108 84 Q108 92 100 96 Q92 92 92 84 Z" fill="url(#pgbeak)"/>
+  <path d="M94 96 Q100 92 106 96 Q104 102 100 104 Q96 102 94 96 Z" fill="#d97706"/>
+  <!-- румянец -->
+  <ellipse cx="70" cy="84" rx="7" ry="4.5" fill="#fda4af" opacity=".6"/>
+  <ellipse cx="130" cy="84" rx="7" ry="4.5" fill="#fda4af" opacity=".6"/>
+  <!-- шарф -->
+  <path d="M64 104 Q100 120 136 104 L136 116 Q100 132 64 116 Z" fill="#ef4444"/>
+  <path d="M120 116 Q128 140 122 158 L112 156 Q118 138 112 118 Z" fill="#dc2626"/>
+  <path d="M64 108 Q100 124 136 108" stroke="#b91c1c" stroke-width="2" fill="none"/>
+</svg>

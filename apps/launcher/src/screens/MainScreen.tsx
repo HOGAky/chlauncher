@@ -4,7 +4,7 @@
  * Pages: Library, Subscription, Integrations, Trigger mapper, Simulator.
  */
 import React, { Suspense, lazy, useState } from 'react';
-import { Gamepad2, CreditCard, Radio, SlidersHorizontal, FlaskConical, Wrench, FolderOpen, MonitorPlay, Mic, Dices, Blocks, Timer, LifeBuoy, LayoutGrid, Joystick, BarChart3 } from 'lucide-react';
+import { Gamepad2, CreditCard, Radio, SlidersHorizontal, FlaskConical, Wrench, FolderOpen, MonitorPlay, Mic, Dices, Blocks, Timer, LifeBuoy, LayoutGrid, Joystick, BarChart3, BookOpen } from 'lucide-react';
 import { cn, useVisibleInterval } from '../lib/utils';
 import * as api from '../api';
 import type { EntitlementsResponse } from '../types';
@@ -27,8 +27,9 @@ const MinecraftPage = lazy(() => import('../pages/MinecraftPage'));
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const SupportPage = lazy(() => import('../pages/SupportPage'));
 const HistoryPage = lazy(() => import('../pages/HistoryPage'));
+const WordGamePage = lazy(() => import('../pages/WordGamePage'));
 
-type Page = 'library' | 'subscription' | 'integrations' | 'mapper' | 'overlays' | 'widgets' | 'history' | 'games' | 'timer' | 'tts' | 'spinner' | 'media' | 'minecraft' | 'simulator' | 'support' | 'admin';
+type Page = 'library' | 'subscription' | 'integrations' | 'mapper' | 'overlays' | 'widgets' | 'history' | 'games' | 'timer' | 'tts' | 'spinner' | 'media' | 'minecraft' | 'simulator' | 'support' | 'admin' | 'wordgame';
 
 type NavItem = { id: Page; label: string; icon: React.ReactNode };
 type NavSection = { title: string; items: NavItem[] };
@@ -51,6 +52,7 @@ const NAV: NavSection[] = [
       { id: 'widgets', label: 'Виджеты', icon: <LayoutGrid size={16} /> },
       { id: 'history', label: 'Статистика', icon: <BarChart3 size={16} /> },
       { id: 'timer', label: 'Таймер', icon: <Timer size={16} /> },
+      { id: 'wordgame', label: 'Лавка слов', icon: <BookOpen size={16} /> },
       { id: 'tts', label: 'TTS', icon: <Mic size={16} /> },
       { id: 'spinner', label: 'Спиннер', icon: <Dices size={16} /> },
       { id: 'media', label: 'Медиатека', icon: <FolderOpen size={16} /> },
@@ -130,6 +132,7 @@ export default function MainScreen() {
             {page === 'history' && <HistoryPage />}
             {page === 'games' && <GamesPage />}
             {page === 'timer' && <TimerPage />}
+            {page === 'wordgame' && <WordGamePage />}
             {page === 'tts' && <TtsPage />}
             {page === 'spinner' && <SpinnerPage />}
             {page === 'media' && <MediaPage />}
