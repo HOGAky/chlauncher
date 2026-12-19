@@ -132,6 +132,9 @@ TG_ADMIN_BOT_TOKEN=<отдельный токен BotFather — НЕ bind-бот
 ADMIN_TG_ID=<ваш telegram id>
 TG_BIND_SECRET=<тот же, что у сервера>
 SERVER_URL=http://127.0.0.1:8787
+# опционально — /devin (задачи для Devin из чата)
+DEVIN_API_KEY=<cog_… ключ сервис-юзера Devin>
+DEVIN_ORG_ID=<org-…>
 EOF
 ```
 
