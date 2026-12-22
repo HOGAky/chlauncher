@@ -2607,6 +2607,70 @@ pub async fn word_game_action(
     state.word_game.post_action(action).await
 }
 
+/// Открыть окно лавки слов (сцена/пульт/панель/рейтинг/карта) — как окна
+/// EFIR-таймера: External-URL на node-сервер игры, повторное открытие
+/// фокусирует существующее. Мутирующие страницы (panel/remote) получают
+/// ?key= — server.js сам дописывает ключ в их fetch-вызовы.
+#[tauri::command]
+pub async fn open_wordgame_window(
+    kind: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let port = state.word_game.port();
+    if port == 0 {
+        return Err("движок игры ещё не запустился — подождите пару секунд".into());
+    }
+    let key = state.word_game.token();
+    let (label, file, title, w, h, need_key) = match kind.as_str() {
+        // Интерфейс сцены свёрстан под 1600x900 и масштабируется (fitUI).
+        "game" => ("wordgame-scene", "game.html", "Лавка слов — Игра", 960.0, 540.0, false),
+        "panel" => ("wordgame-panel", "panel.html", "Лавка слов — Настройки", 1150.0, 900.0, true),
+        "remote" => ("wordgame-remote", "remote.html", "Лавка слов — Пульт", 480.0, 860.0, true),
+        "leaders" => ("wordgame-leaders", "leaders.html", "Лавка слов — Рейтинг", 540.0, 760.0, false),
+        "map" => ("wordgame-map", "map.html", "Лавка слов — Карта", 1100.0, 760.0, false),
+        "widgets" => ("wordgame-widgets", "widgets.html", "Лавка слов — Виджеты", 900.0, 800.0, false),
+        _ => return Err(format!("unknown wordgame window: {kind}")),
+    };
+    let qs = if need_key { format!("?key={key}") } else { String::new() };
+    let url: tauri::Url = format!("http://127.0.0.1:{port}/{file}{qs}")
+        .parse()
+        .map_err(|_| "bad wordgame url".to_string())?;
+    if let Some(win) = app.get_webview_window(label) {
+        let js = format!("location.href = {}", serde_json::json!(url.as_str()));
+        let _ = win.eval(&js);
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(&app, label, tauri::WebviewUrl::External(url))
+        .title(title)
+        .inner_size(w, h)
+        .decorations(true)
+        .always_on_top(kind == "game")
+        .resizable(true)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Закрыть окно лавки слов (no-op если не открыто).
+#[tauri::command]
+pub async fn close_wordgame_window(kind: String, app: AppHandle) -> Result<(), String> {
+    let label = match kind.as_str() {
+        "game" => "wordgame-scene",
+        "panel" => "wordgame-panel",
+        "remote" => "wordgame-remote",
+        "leaders" => "wordgame-leaders",
+        "map" => "wordgame-map",
+        "widgets" => "wordgame-widgets",
+        _ => return Err(format!("unknown wordgame window: {kind}")),
+    };
+    if let Some(win) = app.get_webview_window(label) {
+        win.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// GET-прокси api-путей игры (/api/state, /api/rating, /api/gifts…).
 #[tauri::command]
 pub async fn word_game_get(path: String, state: State<'_, AppState>) -> Result<Value, String> {

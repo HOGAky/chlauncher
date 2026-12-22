@@ -32,6 +32,13 @@ pub struct WordGame {
     bad_ports: std::sync::Mutex<std::collections::HashSet<u16>>,
     pub fail_streak: std::sync::atomic::AtomicU32,
     pub last_error: std::sync::Mutex<String>,
+    /// Порт overlay-сервера — нужен процессу игры для синтеза реплик
+    /// через `/tts-render` (msedge-tts с Sec-MS-GEC живёт в лаунчере).
+    /// Shared-cell: биндится позже конструктора, читается при каждом спавне.
+    overlay_port: Arc<std::sync::atomic::AtomicU16>,
+    /// Настройки — авто-подстановка ника стримера (tiktok_username) в
+    /// конфиг игры, чтобы рейтинг читался без ручного ввода в панели.
+    settings: Arc<Mutex<crate::settings::SettingsStore>>,
 }
 
 /// Бандл в ресурсах или dev-раскладке (`apps/launcher/word-game`).
@@ -212,7 +219,11 @@ pub fn token(data_dir: &Path) -> String {
 }
 
 impl WordGame {
-    pub fn new(data_dir: PathBuf) -> Arc<Self> {
+    pub fn new(
+        data_dir: PathBuf,
+        overlay_port: Arc<std::sync::atomic::AtomicU16>,
+        settings: Arc<Mutex<crate::settings::SettingsStore>>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             port: AtomicU16::new(0),
             spawn_lock: Mutex::new(()),
@@ -220,6 +231,8 @@ impl WordGame {
             bad_ports: std::sync::Mutex::new(std::collections::HashSet::new()),
             fail_streak: std::sync::atomic::AtomicU32::new(0),
             last_error: std::sync::Mutex::new(String::new()),
+            overlay_port,
+            settings,
         })
     }
 
@@ -311,6 +324,14 @@ impl WordGame {
             .env("PORT", port.to_string())
             .env("WORDGAME_INSTANCE", &instance)
             .env("WORDGAME_TOKEN", token(&self.data_dir))
+            .env(
+                "WORDGAME_TTS_URL",
+                format!(
+                    "http://127.0.0.1:{}/tts-render",
+                    self.overlay_port.load(Ordering::Relaxed)
+                ),
+            )
+            .env("WORDGAME_TTS_KEY", token(&self.data_dir))
             .stdout(std::process::Stdio::from(logf))
             .stderr(std::process::Stdio::from(logf2))
             .stdin(std::process::Stdio::null())
@@ -365,8 +386,57 @@ impl WordGame {
         }
         self.port.store(port, Ordering::Relaxed);
         tracing::info!(port, "word-game запущен");
+        self.sync_streamer_name().await;
         let st = child.wait().await.map_err(|e| e.to_string())?;
         Ok(st.code())
+    }
+
+    /// Авто-подстановка ника стримера в конфиг игры (рейтинг ведётся на
+    /// профиль стримера). Обновляем только если текущее имя пустое, равно
+    /// нику автора зипки или равно прошлому авто-значению (файл
+    /// `auto-streamer`) — ручную правку в панели не затираем.
+    async fn sync_streamer_name(&self) {
+        let username = {
+            let st = self.settings.lock().await;
+            st.data.tiktok_username.clone().unwrap_or_default()
+        };
+        let username = username.trim().trim_start_matches('@').to_string();
+        if username.len() < 2 {
+            return;
+        }
+        let Some(base) = self.base_url() else { return };
+        let key = token(&self.data_dir);
+        let client = reqwest::Client::new();
+        let cur = async {
+            let r = client
+                .get(format!("{base}/api/config"))
+                .timeout(std::time::Duration::from_secs(3))
+                .send().await.ok()?;
+            r.json::<Value>().await.ok()
+        }.await;
+        let Some(cur) = cur else { return };
+        let Some(mut cfg) = cur.get("cfg").cloned() else { return };
+        let auto_f = self.data_dir.join("word-game").join("auto-streamer");
+        let last_auto = std::fs::read_to_string(&auto_f).unwrap_or_default().trim().to_string();
+        let cur_name = cfg.get("streamerName").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        let zip_default = "forever_in_yourdreams4";
+        let may_override = cur_name.is_empty()
+            || cur_name.eq_ignore_ascii_case(zip_default)
+            || (!last_auto.is_empty() && cur_name.eq_ignore_ascii_case(&last_auto));
+        if !may_override || cur_name.eq_ignore_ascii_case(&username) {
+            return;
+        }
+        cfg["streamerName"] = json!(username);
+        cfg["username"] = json!(username);
+        if client
+            .post(format!("{base}/api/config?key={key}"))
+            .json(&json!({ "cfg": cfg }))
+            .timeout(std::time::Duration::from_secs(4))
+            .send().await.is_ok()
+        {
+            let _ = std::fs::write(&auto_f, &username);
+            tracing::info!(user = %username, "word-game: ник стримера подставлен из подключения");
+        }
     }
 
     /// POST /api/action в движок — fire-and-forget с малым таймаутом.
@@ -405,10 +475,12 @@ impl WordGame {
     /// Событие стрима → action движку по контракту RULES-FOR-LAUNCHER.md.
     /// Пусто — событие не для игры (лайки/заходы/шейры слов не открывают).
     pub fn map_event(raw: &RawStreamEvent) -> Vec<Value> {
-        let nick = if raw.unique_id.is_empty() {
-            raw.user.clone()
-        } else {
+        // Отображаемое имя (nickname) — рейтинг и ленты игры показывают его;
+        // @unique_id читается плохо. Фолбэк на unique_id, если никнейм пуст.
+        let nick = if raw.user.is_empty() {
             raw.unique_id.clone()
+        } else {
+            raw.user.clone()
         };
         match raw.event_kind.as_str() {
             // Каждый комментарий — немедленно; движок сам решает: буква,
@@ -507,7 +579,7 @@ mod tests {
         let out = WordGame::map_event(&ev);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0]["type"], "chat");
-        assert_eq!(out[0]["nick"], "vasya");
+        assert_eq!(out[0]["nick"], "Вася Пупкин");
         assert_eq!(out[0]["text"], "привет");
         assert_eq!(out[0]["avatar"], "http://ava");
     }
@@ -527,7 +599,7 @@ mod tests {
         assert_eq!(g["cost"], 1); // за единицу, не за серию
         assert_eq!(g["count"], 5);
         assert_eq!(g["gift_id"], "5655");
-        assert_eq!(g["nickname"], "vasya");
+        assert_eq!(g["nickname"], "Вася Пупкин");
     }
 
     #[test]

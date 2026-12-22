@@ -106,7 +106,7 @@
 </div></div>
 
 <h2>🎁 Подарки на действия</h2>
-<div class="note">Впиши сумму монет — покажу подарки ровно за эту цену и ближайшие дешевле. Нажми на подарок, чтобы привязать его к действию, затем «СОХРАНИТЬ» внизу.</div>
+<div class="note">Впиши сумму монет — покажу подарки ровно за эту цену и ближайшие дешевле. Нажми на подарок — привязка применяется сразу, ничего сохранять не нужно: панель сохраняет всё автоматически.</div>
 <div id="actgifts"></div>
 
 <h2>Биомы (острова)</h2>
@@ -122,7 +122,7 @@
 <button class="sm grey" onclick="addPack()">+ пак</button>
 
 <h2 style="margin-top:26px"></h2>
-<div class="row"><button class="green" style="font-size:16px;padding:14px" onclick="save()">💾 СОХРАНИТЬ</button>
+<div class="row"><button class="green" style="font-size:16px;padding:14px" onclick="save()">💾 Сохранить сейчас (всё сохраняется автоматически)</button>
 <button class="grey" onclick="location.reload()">отменить</button></div>
 
 <script>
@@ -144,7 +144,7 @@ function charHtml(c,i){
       <input style="width:56px;text-align:center;font-size:20px" value="${esc(c.icon)}" onchange="cfg.characters[${i}].icon=this.value" title="эмодзи">
       <input class="grow2" value="${esc(c.name)}" onchange="cfg.characters[${i}].name=this.value">
       <label class="fix"><input type="checkbox" ${c.enabled!==false?"checked":""} onchange="cfg.characters[${i}].enabled=this.checked"> вкл</label>
-      <span class="del" onclick="if(confirm('Удалить?')){cfg.characters.splice(${i},1);render()}">✕</span>
+      <span class="del" onclick="if(confirm('Удалить?')){cfg.characters.splice(${i},1);render();autoSave()}">✕</span>
     </div>
     <div class="row">
       <div><label>действие</label><select onchange="cfg.characters[${i}].action=this.value">
@@ -198,6 +198,7 @@ function pickGift(i,id){
   cfg.characters[i].gift={gift_id:String(g.id),ids:[String(g.id)],name:g.name,cost:g.cost,icon:g.icon||""};
   $("gid_"+i).value=String(g.id);$("gname_"+i).value=g.name;$("gicon_"+i).value=g.icon||"";
   $("gimg_"+i).src=g.icon||"";$("glist_"+i).innerHTML="";
+  autoSave();
 }
 fetch("/api/gifts").then(r=>r.json()).then(j=>{GIFTDB=j.gifts||[];if(cfg)$("actgifts").innerHTML=actsHtml()});
 /* --- подарки на действия: одна строка на действие, выбор по монетам или названию --- */
@@ -220,7 +221,7 @@ function actsHtml(){
         <div><label>💰 сколько монет</label><input type="number" min="1" id="acoin_${i}" placeholder="напр. 100" oninput="actLib(${i})"></div>
         <div class="grow2"><label>или название подарка</label><input id="aq_${i}" placeholder="rose, galaxy…" oninput="actLib(${i})"></div>
         <div class="fix" style="padding-top:16px"><button class="sm grey" onclick="actLib(${i},1)">все подарки</button>
-          <button class="sm red" onclick="cfg.characters[${i}].gift=null;render()">убрать</button></div>
+          <button class="sm red" onclick="cfg.characters[${i}].gift=null;render();autoSave()">убрать</button></div>
       </div>
       ${dup.length?`<div class="warn">⚠ этот же подарок стоит у: ${esc(dup.join(", "))} — сработает только первый в списке</div>`:""}
       <div class="glib" id="alib_${i}"></div></div>`;
@@ -250,8 +251,7 @@ function assignGift(i,j){
   const g=GIFTDB[j];if(!g)return;
   cfg.characters[i].gift={gift_id:g.id?String(g.id):"",ids:g.id?[String(g.id)]:[],name:g.name,cost:g.cost,icon:g.icon||""};
   render();
-  const s=$("saved");s.textContent="подарок выбран — нажми СОХРАНИТЬ";s.style.opacity=1;
-  setTimeout(()=>{s.style.opacity=0;setTimeout(()=>s.textContent="✓ сохранено",300)},2500);
+  autoSave();
 }
 /* подключение к эфиру вынесено в лаунчер — панель только принимает события */
 const BGS=["summer","jungle","ice","desert","volcano"];
@@ -263,7 +263,7 @@ function biomeHtml(b,i){
     <div><label>фон</label><select onchange="cfg.biomes[${i}].bg=this.value">
       ${BGS.map(x=>`<option ${b.bg===x?"selected":""}>${x}</option>`).join("")}</select></div>
     <div class="grow2"><label>описание</label><input value="${esc(b.desc)}" onchange="cfg.biomes[${i}].desc=this.value"></div>
-    <span class="del fix" onclick="if(confirm('Удалить биом?')){cfg.biomes.splice(${i},1);render()}">✕</span>
+    <span class="del fix" onclick="if(confirm('Удалить биом?')){cfg.biomes.splice(${i},1);render();autoSave()}">✕</span>
   </div><div class="row" style="margin-top:8px">
     <div class="grow2"><label>🐦 птица-помощник биома (имя)</label>
       <input value="${esc(bc.name||"")}" placeholder="как ворону зовут здесь" onchange="setBChar(${i},'name',this.value)"></div>
@@ -276,7 +276,7 @@ function setBChar(i,k,v){
   if(!cfg.biomes[i].chars.crow)cfg.biomes[i].chars.crow={};
   cfg.biomes[i].chars.crow[k]=v;
 }
-function addBiome(){cfg.biomes.push({id:"biome"+Date.now(),name:"Новый биом",icon:"🏝️",desc:"",bg:"summer",chars:{}});render()}
+function addBiome(){cfg.biomes.push({id:"biome"+Date.now(),name:"Новый биом",icon:"🏝️",desc:"",bg:"summer",chars:{}});render();autoSave()}
 function packHtml(p,i){
   return `<div class="card">
     <div class="packhdr">
@@ -287,26 +287,37 @@ function packHtml(p,i){
         <option value="">— биом —</option>
         ${(cfg.biomes||[]).map(b=>`<option value="${b.id}" ${p.biome===b.id?"selected":""}>${b.icon||""} ${b.name}</option>`).join("")}
       </select>
-      <span class="del" onclick="if(confirm('Удалить пак?')){cfg.packs.splice(${i},1);render()}">✕</span>
+      <span class="del" onclick="if(confirm('Удалить пак?')){cfg.packs.splice(${i},1);render();autoSave()}">✕</span>
     </div>
     ${p.words.map((w,j)=>`<div class="wrow">
       <span class="num">${j+1}</span>
       <input value="${esc(w.word)}" placeholder="СЛОВО" onchange="cfg.packs[${i}].words[${j}].word=this.value.toUpperCase()">
       <input value="${esc(w.hint)}" placeholder="подсказка вороны" onchange="cfg.packs[${i}].words[${j}].hint=this.value">
-      <span class="del" onclick="cfg.packs[${i}].words.splice(${j},1);render()">✕</span>
+      <span class="del" onclick="cfg.packs[${i}].words.splice(${j},1);render();autoSave()">✕</span>
     </div>`).join("")}
-    <button class="sm grey" style="margin-top:6px" onclick="cfg.packs[${i}].words.push({word:'',hint:''});render()">+ слово</button>
+    <button class="sm grey" style="margin-top:6px" onclick="cfg.packs[${i}].words.push({word:'',hint:''});render();autoSave()">+ слово</button>
   </div>`;
 }
 function addChar(act){cfg.characters.push({id:"char"+Date.now(),name:"Новый",role:"helper",icon:"🎭",
-  image:"",color:"#8b5cf6",enabled:true,action:act||"reveal_random",param:1,gift:null,lines:{act:[]}});render()}
-function addPack(){cfg.packs.push({id:"pack"+Date.now(),name:"Новый",theme:"Тема",icon:"📦",words:[{word:"",hint:""}]});render()}
+  image:"",color:"#8b5cf6",enabled:true,action:act||"reveal_random",param:1,gift:null,lines:{act:[]}});render();autoSave()}
+function addPack(){cfg.packs.push({id:"pack"+Date.now(),name:"Новый",theme:"Тема",icon:"📦",words:[{word:"",hint:""}]});render();autoSave()}
 function render(){
   $("chars").innerHTML=cfg.characters.map(charHtml).join("");
   $("actgifts").innerHTML=actsHtml();
   $("biomes").innerHTML=(cfg.biomes||[]).map(biomeHtml).join("");
   $("packs").innerHTML=cfg.packs.map(packHtml).join("");
 }
+/* --- автосохранение: любое изменение применяется само, кнопки жать не надо --- */
+let saveT=null, saving=false;
+function autoSave(){
+  if(!cfg)return;
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{ if(!saving) save(); },600);
+}
+// change всплывает — один слушатель покрывает все input/select/textarea/color/checkbox,
+// включая элементы, созданные render() позже.
+document.addEventListener("change",()=>autoSave());
+// кликовые мутации (выбор подарка, добавление/удаление) — вызывают autoSave явно.
 function save(){
   for(const k of ["wordGuessPrefix","streamerName","streamerAvatar"])cfg[k]=$(k).value;
   for(const k of ["volume","pointsPerLetter","pointsPerWord","pointsPerUnrevealed","autoNextDelaySec","ruinDuration","savePauseSec","hintCost","donateHintRate","comboWindowSec","comboMaxMult","trapPenalty","bossEvery","bossHpPerLetter","freeStartLetters"])
@@ -318,10 +329,15 @@ function save(){
   cfg.ttsEnabled=$("ttsEnabled").checked;
   cfg.ttsMode=$("ttsMode").value;
   cfg.difficultyEnabled=$("difficultyEnabled").checked;
+  saving=true;
   fetch("/api/config",{method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({cfg})}).then(r=>r.json()).then(j=>{
-    if(j.ok){$("saved").style.opacity=1;setTimeout(()=>$("saved").style.opacity=0,1500);}
-  });
+    saving=false;
+    if(j.ok){
+      const sv=$("saved");sv.textContent="✓ сохранено";
+      sv.style.opacity=1;setTimeout(()=>sv.style.opacity=0,1500);
+    }
+  }).catch(()=>{saving=false;});
 }
 fetch("/api/config").then(r=>r.json()).then(j=>{cfg=j.cfg;
   for(const k of ["wordGuessPrefix","streamerName","streamerAvatar"])$(k).value=cfg[k]??"";

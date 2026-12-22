@@ -11,7 +11,7 @@ import {
   Copy,
   ExternalLink,
   Lightbulb,
-  RefreshCw,
+  MonitorPlay,
   SkipForward,
   Smartphone,
 } from 'lucide-react';
@@ -66,6 +66,15 @@ export default function WordGamePage() {
     if (url) openUrl(url).catch((e) => setError(humanError(e)));
   };
 
+  const openWindow = async (kind: api.WordGameWindowKind) => {
+    setError(null);
+    try {
+      await api.openWordgameWindow(kind);
+    } catch (e) {
+      setError(humanError(e));
+    }
+  };
+
   const widgets: { key: keyof WordGameState['urls']; title: string; hint: string }[] = [
     { key: 'game', title: 'Игра', hint: 'основная сцена — слово, карты, персонажи' },
     { key: 'widgets', title: 'Виджеты', hint: 'каталог: стороны, топы, ленты, легенда' },
@@ -113,6 +122,14 @@ export default function WordGamePage() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button
+            size="sm"
+            disabled={!st?.running}
+            onClick={() => openWindow('game')}
+            title="Окно игры для захвата в TikTok LIVE Studio — как у таймера"
+          >
+            <MonitorPlay size={13} /> Окно игры для LIVE Studio
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             disabled={busy || !st?.running}
@@ -128,11 +145,17 @@ export default function WordGamePage() {
           >
             <Lightbulb size={13} /> + Подсказка
           </Button>
-          <Button variant="outline" size="sm" onClick={() => open(st?.urls?.panel ?? null)}>
-            <ExternalLink size={13} /> Панель настроек
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => open(st?.urls?.remote ?? null)} title="Пульт — работает и с телефона по локальной сети">
+          <Button variant="outline" size="sm" disabled={!st?.running} onClick={() => openWindow('remote')} title="Пульт управления в отдельном окне">
             <Smartphone size={13} /> Пульт
+          </Button>
+          <Button variant="outline" size="sm" disabled={!st?.running} onClick={() => openWindow('panel')}>
+            <ExternalLink size={13} /> Настройки
+          </Button>
+          <Button variant="outline" size="sm" disabled={!st?.running} onClick={() => openWindow('map')} title="Карта биомов и категорий">
+            🗺 Карта
+          </Button>
+          <Button variant="outline" size="sm" disabled={!st?.running} onClick={() => openWindow('leaders')} title="Рейтинг стримера">
+            🏆 Рейтинг
           </Button>
         </CardContent>
       </Card>
@@ -159,7 +182,7 @@ export default function WordGamePage() {
           ))}
           <p className="text-[10px] text-muted-foreground pt-1">
             Виджеты виджет-каталога (/widgets.html) имеют прозрачный фон — для OBS Browser Source.
-            Для capture-окна TikTok LIVE Studio используйте страницу «Игра».
+            Для TikTok LIVE Studio проще кнопка «Окно игры» выше — захват окна, а не browser-source.
           </p>
         </CardContent>
       </Card>

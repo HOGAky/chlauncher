@@ -67,6 +67,13 @@ const STATS_PATH = path.join(ROOT, "stats.json");
 let stats = {};
 try { stats = JSON.parse(fs.readFileSync(STATS_PATH, "utf8")); } catch {}
 engine.loadStats(stats);
+// восстановленная позиция: перезагружаем слово (конструктор грузил pack0/word0).
+// Если слово уже пройдено (падение между победой и переходом) — шаг вперёд.
+engine.loadWord(true);
+{
+  const pack = (cfg.packs || [])[engine.s.packIndex];
+  if (pack && (engine.progress[pack.id] || []).includes(engine.s.wordIndex)) engine.nextWord();
+}
 engine.profile(); // переименует старый «Стример» на реальное имя + подтянет аватарку из cfg
 const saveStats = () => fs.writeFileSync(STATS_PATH, JSON.stringify(engine.statsData(), null, 2));
 engine.onSave = saveStats;

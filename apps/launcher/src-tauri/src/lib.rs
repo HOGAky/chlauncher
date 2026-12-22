@@ -244,15 +244,18 @@ pub fn run() {
             }
             // «Лавка слов» — node-игра угадывания слов; события из того
             // же пайплайна по контракту RULES-FOR-LAUNCHER.md.
-            let word_game = word_game::WordGame::new(data_dir.clone());
-            {
-                let n = word_game.clone();
-                tauri::async_runtime::spawn(async move { n.supervise().await });
-                tauri::async_runtime::spawn(word_game::bridge(
-                    word_game.clone(),
-                    raw_stream_tx.subscribe(),
-                ));
-            }
+            // Порт overlay ляжет в shared-cell после биндинга ниже —
+            // supervise стартуем после него, bridge терпит port==0.
+            let wg_overlay_port = Arc::new(std::sync::atomic::AtomicU16::new(0));
+            let word_game = word_game::WordGame::new(
+                data_dir.clone(),
+                wg_overlay_port.clone(),
+                settings.clone(),
+            );
+            tauri::async_runtime::spawn(word_game::bridge(
+                word_game.clone(),
+                raw_stream_tx.subscribe(),
+            ));
             // Viewer queue (!join) — `queue_next` injects a `queue` event
             // into the pipeline so a rule can act on the called viewer.
             let queue = queue::ViewerQueue::new(raw_tx.clone(), overlay_tx.clone());
@@ -329,6 +332,7 @@ pub fn run() {
                             None => msg,
                         });
                     }
+                    wg_overlay_port.store(port, std::sync::atomic::Ordering::SeqCst);
                     Some(port)
                 }
                 Err(e) => {
@@ -344,6 +348,13 @@ pub fn run() {
                     None
                 }
             };
+            // Супервизор лавки слов — после биндинга overlay (env с портом
+            // для /tts-render корректен с первого спавна). Если overlay не
+            // поднялся — игра всё равно работает, просто без озвучки.
+            {
+                let n = word_game.clone();
+                tauri::async_runtime::spawn(async move { n.supervise().await });
+            }
 
             let integrations = Arc::new(IntegrationManager::new(
                 raw_tx.clone(),
@@ -903,6 +914,8 @@ pub fn run() {
             commands::efir_node_state,
             commands::word_game_state,
             commands::word_game_action,
+            commands::open_wordgame_window,
+            commands::close_wordgame_window,
             commands::word_game_get,
             commands::efir_node_action,
             commands::efir_node_get,

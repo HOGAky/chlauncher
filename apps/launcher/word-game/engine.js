@@ -41,7 +41,7 @@ class Engine {
     this.onSave = null;
     this.log = [];
     this._tick = setInterval(() => this.tick(), 1000);
-    this.loadWord();
+    this.loadWord(true); // тихо: реплика ведущего в пустоту ни до кого не доходит
   }
 
   profile() {
@@ -91,6 +91,9 @@ class Engine {
   statsData() {
     return { progress: this.progress, profiles: this.profiles,
       hintBalance: this.s.hintBalance, saveBalance: this.s.saveBalance, mode: this.s.mode,
+      // позиция прохождения: без неё рестарт лаунчера возвращал игру к
+      // первому слову первого пака — «прогресс не сохраняется».
+      packIndex: this.s.packIndex, wordIndex: this.s.wordIndex, wordNumber: this.s.wordNumber,
       sideStats: this.s.sideStats, recentGifts: this.recentGifts.slice(-50) };
   }
   loadStats(st = {}) {
@@ -99,6 +102,12 @@ class Engine {
     this.s.hintBalance = st.hintBalance || 0;
     this.s.saveBalance = st.saveBalance || 0;
     if (st.mode) this.s.mode = st.mode;
+    if (Number.isInteger(st.packIndex) && st.packIndex >= 0 && st.packIndex < (this.cfg.packs || []).length)
+      this.s.packIndex = st.packIndex;
+    const wlen = (this._pack() || {}).words?.length || 0;
+    if (Number.isInteger(st.wordIndex) && st.wordIndex >= 0 && st.wordIndex < Math.max(1, wlen))
+      this.s.wordIndex = st.wordIndex;
+    if (Number.isInteger(st.wordNumber) && st.wordNumber > 0) this.s.wordNumber = st.wordNumber;
     if (st.sideStats) this.s.sideStats = st.sideStats;
     if (st.recentGifts) this.recentGifts = st.recentGifts;
   }
@@ -133,7 +142,7 @@ class Engine {
   _pack() { return (this.cfg.packs || [])[this.s.packIndex] || null; }
   _entry() { const p = this._pack(); return p && p.words[this.s.wordIndex] || null; }
 
-  loadWord() {
+  loadWord(quiet = false) {
     const e = this._entry();
     if (!e) { this.s.word = ""; this.s.revealed = []; return; }
     const w = (e.word || "").toUpperCase();
@@ -163,7 +172,7 @@ class Engine {
     this.s.boss = bossLvl ? { hp, maxHp: hp } : null;
     this.emit("state", this.snapshot());
     const prof = (this.cfg.characters || []).find(c => c.role === "host");
-    if (prof) {
+    if (prof && !quiet) {
       const line = (this._line(prof, "start") || "Новая загадка! Тема: {theme}")
         .replace("{theme}", (this._pack() || {}).theme || "");
       this._say(prof.id, line);
@@ -223,6 +232,7 @@ class Engine {
         else this.emit("biomeDone", { index: st.index, next: st.index + 1 });
       }
       this.s.wordIndex = ni; this.loadWord();
+      this._save();
       return;
     }
     this.s.wordIndex++;
@@ -234,6 +244,7 @@ class Engine {
       else this.emit("packDone", { packId: pack.id, name: pack.name });
     }
     this.loadWord();
+    this._save();
   }
   prevWord() {
     const pack = this._pack(); if (!pack) return;

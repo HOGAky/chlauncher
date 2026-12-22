@@ -8,7 +8,6 @@
  */
 import React, { useState } from 'react';
 import { Copy, MonitorPlay, Play } from 'lucide-react';
-import { openUrl } from '@tauri-apps/plugin-opener';
 import * as api from '../api';
 import type { WordGameState } from '../api';
 import type { BuiltinGameMeta } from '../types';
@@ -73,20 +72,20 @@ export default function WordGameCard({ pack, iconUrl, onOpen }: WordGameCardProp
         <Button
           size="sm"
           variant="outline"
-          title="Скопировать URL сцены для OBS / LIVE Studio"
-          disabled={!st?.urls?.game}
-          onClick={copyScene}
+          title="Окно игры для захвата в TikTok LIVE Studio"
+          disabled={!st?.running}
+          onClick={() => api.openWordgameWindow('game').catch(() => {})}
         >
-          <Copy size={14} className="mr-1" /> {copied ? 'OK' : 'Сцена'}
+          <MonitorPlay size={14} className="mr-1" /> Окно
         </Button>
         <Button
           size="sm"
           variant="outline"
-          title="Открыть сцену в браузере"
+          title="Скопировать URL сцены для OBS browser-source"
           disabled={!st?.urls?.game}
-          onClick={() => st?.urls?.game && openUrl(st.urls.game).catch(() => {})}
+          onClick={copyScene}
         >
-          <MonitorPlay size={14} />
+          <Copy size={14} className="mr-1" /> {copied ? 'OK' : 'URL'}
         </Button>
       </CardFooter>
     </Card>

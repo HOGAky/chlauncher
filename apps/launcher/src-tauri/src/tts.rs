@@ -925,7 +925,7 @@ fn edge_payload(spec: &SpeechSpec, styled: bool) -> String {
     }
 }
 
-async fn edge_synth(spec: &SpeechSpec) -> Result<Vec<u8>, String> {
+pub(crate) async fn edge_synth(spec: &SpeechSpec) -> Result<Vec<u8>, String> {
     let fut = async {
         // Пустой аудио-ответ бывает транзиентным (Edge гоняет голоса по
         // нодам) — свежее подключение + один ретрай лечат большинство

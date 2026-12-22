@@ -511,6 +511,7 @@ pub async fn start_overlay_server(
         .route("/overlay/game/{id}", get(serve_pack_game))
         .route("/games-assets/{*path}", get(serve_game_asset))
         .route("/tts/say", post(tts_say))
+        .route("/tts-render", get(tts_render))
         .route("/gamekit.js", get(serve_gamekit))
         .route(
             "/games/cfg/{id}",
@@ -1148,6 +1149,57 @@ async fn tts_say(
         body.get("style").and_then(|v| v.as_str()).map(String::from),
     );
     StatusCode::OK.into_response()
+}
+
+/// `GET /tts-render` — mp3-синтез короткой реплики для внешних node-движков
+/// (лавка слов озвучивает персонажей). Auth: read-token ИЛИ персистный
+/// токен word-game — node-процесс получает его env при спавне и не пережил
+/// бы ротацию read-токена. Voice интерполируется в SSML сырой — строгая
+/// валидация формата (xx-YY-NameNeural), иначе инъекция. pitch/rate — i32
+/// (Hz и %), текст экранируется в edge_payload.
+async fn tts_render(
+    Query(q): Query<HashMap<String, String>>,
+    State(st): State<OverlayState>,
+) -> Response {
+    let given = q.get("t").map(String::as_str);
+    let wg = crate::word_game::token(&st.data_dir);
+    if !token_ok(given, &st.token) && given != Some(wg.as_str()) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let text = q.get("text").cloned().unwrap_or_default();
+    if text.trim().is_empty() || text.chars().count() > 300 {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let voice = q.get("voice").cloned().unwrap_or_default();
+    let voice_ok = !voice.is_empty()
+        && voice.len() <= 40
+        && voice.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        && voice.matches('-').count() >= 2;
+    if !voice_ok {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let hz = q.get("pitch").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(-60, 60);
+    let pct = q.get("rate").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(-50, 100);
+    let spec = crate::tts::SpeechSpec {
+        text,
+        voice,
+        rate: 1.0 + pct as f32 / 100.0,
+        volume: 1.0,
+        pitch: 1.0 + hz as f32 / 100.0,
+        style: "normal".into(),
+    };
+    match crate::tts::edge_synth(&spec).await {
+        Ok(bytes) => (
+            StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "audio/mpeg")],
+            bytes,
+        )
+            .into_response(),
+        Err(e) => {
+            tracing::warn!(error = %e, "tts-render: synth failed");
+            StatusCode::BAD_GATEWAY.into_response()
+        }
+    }
 }
 
 /// `/top.json` — session leaderboard (top supporters by cumulative

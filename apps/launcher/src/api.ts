@@ -898,6 +898,11 @@ export interface WordGameState {
 export const wordGameState = () => cmd<WordGameState>('word_game_state');
 export const wordGameAction = (action: Record<string, unknown>) =>
   cmd<void>('word_game_action', { action });
+export type WordGameWindowKind = 'game' | 'panel' | 'remote' | 'leaders' | 'map' | 'widgets';
+export const openWordgameWindow = (kind: WordGameWindowKind) =>
+  cmd<void>('open_wordgame_window', { kind });
+export const closeWordgameWindow = (kind: WordGameWindowKind) =>
+  cmd<void>('close_wordgame_window', { kind });
 
 // --- EFIR stream timer (efirtimer.rs) -----------------------------------------
 export const efirtimerStatus = () =>
